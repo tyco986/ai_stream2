@@ -430,6 +430,7 @@ Json::Value ModelService::types() {
     row[model::KEY_CONF] = recipeNumber(recipeField(name, model::SECTION_EXPORT_ONNX, model::KEY_CONF));
     row[model::KEY_IOU] = recipeNumber(recipeField(name, model::SECTION_EXPORT_ONNX, model::KEY_IOU));
     row[model::KEY_SOURCE_SUFFIXES] = model::RECIPES[name][model::SECTION_SOURCE_SUFFIXES];
+    row[model::KEY_OPTIONS] = model::RECIPES[name][model::SECTION_OPTIONS];
     data[name] = row;
   }
   return data;

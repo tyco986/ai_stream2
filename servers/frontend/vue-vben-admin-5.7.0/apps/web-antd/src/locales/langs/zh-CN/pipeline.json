@@ -1,0 +1,25 @@
+{
+  "name": "名称",
+  "type": "类型",
+  "status": "状态",
+  "gie": "推理引擎",
+  "startTime": "开始时间",
+  "endTime": "结束时间",
+  "duration": "时长",
+  "ops": "操作",
+  "create": "新建",
+  "search": "搜索",
+  "remove": "删除",
+  "analyzer": "分析器",
+  "start": "启动",
+  "stop": "停止",
+  "logs": "日志",
+  "probe": "探测",
+  "edit": "编辑",
+  "statusLabel": {
+    "stopped": "已停止",
+    "starting": "启动中",
+    "running": "运行中",
+    "degraded": "降级"
+  }
+}

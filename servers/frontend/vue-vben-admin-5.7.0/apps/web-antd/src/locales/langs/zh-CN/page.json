@@ -11,5 +11,23 @@
     "title": "概览",
     "analytics": "分析页",
     "workspace": "工作台"
+  },
+  "stream": {
+    "title": "视频流"
+  },
+  "model": {
+    "title": "模型"
+  },
+  "pipeline": {
+    "title": "管道"
+  },
+  "event": {
+    "title": "事件"
+  },
+  "media": {
+    "title": "媒体"
+  },
+  "preview": {
+    "title": "预览"
   }
 }

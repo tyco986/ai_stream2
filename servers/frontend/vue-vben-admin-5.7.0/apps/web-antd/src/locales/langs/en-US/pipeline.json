@@ -1,0 +1,25 @@
+{
+  "name": "Name",
+  "type": "Type",
+  "status": "Status",
+  "gie": "GIE",
+  "startTime": "Start Time",
+  "endTime": "End Time",
+  "duration": "Duration",
+  "ops": "Operations",
+  "create": "Create",
+  "search": "Search",
+  "remove": "Remove",
+  "analyzer": "Analyzer",
+  "start": "Start",
+  "stop": "Stop",
+  "logs": "Logs",
+  "probe": "Probe",
+  "edit": "Edit",
+  "statusLabel": {
+    "stopped": "Stopped",
+    "starting": "Starting",
+    "running": "Running",
+    "degraded": "Degraded"
+  }
+}

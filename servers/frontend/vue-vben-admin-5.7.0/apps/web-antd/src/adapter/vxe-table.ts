@@ -38,6 +38,7 @@ setupVbenVxeTable({
           showResponseMsg: false,
         },
         round: true,
+        showHeaderOverflow: true,
         showOverflow: true,
         size: 'small',
       } as VxeTableGridOptions,

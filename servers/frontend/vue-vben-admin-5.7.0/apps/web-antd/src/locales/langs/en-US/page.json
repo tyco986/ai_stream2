@@ -11,5 +11,23 @@
     "title": "Dashboard",
     "analytics": "Analytics",
     "workspace": "Workspace"
+  },
+  "stream": {
+    "title": "Stream"
+  },
+  "model": {
+    "title": "Model"
+  },
+  "pipeline": {
+    "title": "Pipeline"
+  },
+  "event": {
+    "title": "Event"
+  },
+  "media": {
+    "title": "Media"
+  },
+  "preview": {
+    "title": "Preview"
   }
 }

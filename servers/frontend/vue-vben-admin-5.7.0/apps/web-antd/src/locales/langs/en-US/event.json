@@ -1,0 +1,14 @@
+{
+  "occurredAt": "Occurred At",
+  "eventCode": "Code",
+  "eventLabel": "Label",
+  "pipeline": "Pipeline",
+  "source": "Source",
+  "annotations": "Annotations",
+  "ops": "Operations",
+  "preview": "Preview",
+  "remove": "Remove",
+  "read": "Read",
+  "unread": "Unread",
+  "search": "Search"
+}

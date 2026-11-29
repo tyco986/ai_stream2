@@ -58,7 +58,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 入参：无。
 
-出参 `data`：键为 `RECIPES` 中的类型名。值的键：`batch_size`、`batch_mode`、`precision`、`device`、`opt_level`、`max_det`、`conf`、`iou`、`source_suffixes`。`batch_size`、`precision`、`device`、`opt_level` 取自该类型 `export_trt` recipe；`max_det`、`conf`、`iou` 取自 `export_onnx` recipe。recipe 中的 `null` 出参为 JSON `null`。`batch_mode` 固定为 `dynamic`。`source_suffixes` 为该类型允许的源文件后缀数组。`message`：`model_types_ok`。失败 `500`，`model_types_error`。
+出参 `data`：键为 `RECIPES` 中的类型名。值的键：`batch_size`、`batch_mode`、`precision`、`device`、`opt_level`、`max_det`、`conf`、`iou`、`source_suffixes`、`options`。`options` 原样取自该类型 recipe，供创建模型时选择 `precision`、`batch_mode`、`size`、`opt_level`。`batch_size`、`precision`、`device`、`opt_level` 取自该类型 `export_trt` recipe；`max_det`、`conf`、`iou` 取自 `export_onnx` recipe。recipe 中的 `null` 出参为 JSON `null`。`batch_mode` 固定为 `dynamic`。`source_suffixes` 为该类型允许的源文件后缀数组。`message`：`model_types_ok`。失败 `500`，`model_types_error`。
 
 ### POST `/backend/models/import`
 

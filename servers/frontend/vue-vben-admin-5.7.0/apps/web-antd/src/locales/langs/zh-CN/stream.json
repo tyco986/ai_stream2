@@ -1,0 +1,25 @@
+{
+  "name": "名称",
+  "url": "地址",
+  "group": "分组",
+  "width": "宽度",
+  "height": "高度",
+  "fps": "帧率",
+  "status": "状态",
+  "probedAt": "探测时间",
+  "ops": "操作",
+  "all": "全部",
+  "create": "新建",
+  "search": "搜索",
+  "mount": "挂载",
+  "unmount": "卸载",
+  "record": "录制",
+  "unrecord": "停止录制",
+  "probe": "探测",
+  "edit": "编辑",
+  "remove": "删除",
+  "statusLabel": {
+    "online": "在线",
+    "offline": "离线"
+  }
+}

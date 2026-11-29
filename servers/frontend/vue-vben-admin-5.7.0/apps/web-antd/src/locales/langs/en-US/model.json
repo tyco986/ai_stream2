@@ -1,0 +1,23 @@
+{
+  "name": "Name",
+  "source": "Source",
+  "type": "Type",
+  "batchSize": "Batch Size",
+  "batchMode": "Batch Mode",
+  "precision": "Precision",
+  "classes": "Classes",
+  "status": "Status",
+  "builtAt": "Built At",
+  "ops": "Operations",
+  "create": "Create",
+  "search": "Search",
+  "build": "Build",
+  "upload": "Upload",
+  "edit": "Edit",
+  "remove": "Remove",
+  "statusLabel": {
+    "built": "Built",
+    "not_built": "Not Built",
+    "building": "Building"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Name",
+  "url": "URL",
+  "group": "Group",
+  "width": "Width",
+  "height": "Height",
+  "fps": "FPS",
+  "status": "Status",
+  "probedAt": "Probed At",
+  "ops": "Operations",
+  "all": "All",
+  "create": "Create",
+  "search": "Search",
+  "mount": "Mount",
+  "unmount": "Unmount",
+  "record": "Record",
+  "unrecord": "Unrecord",
+  "probe": "Probe",
+  "edit": "Edit",
+  "remove": "Remove",
+  "statusLabel": {
+    "online": "Online",
+    "offline": "Offline"
+  }
+}

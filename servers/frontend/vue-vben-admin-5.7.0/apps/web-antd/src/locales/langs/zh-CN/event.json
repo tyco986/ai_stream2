@@ -1,0 +1,14 @@
+{
+  "occurredAt": "发生时间",
+  "eventCode": "事件码",
+  "eventLabel": "事件名称",
+  "pipeline": "管道",
+  "source": "来源",
+  "annotations": "标注",
+  "ops": "操作",
+  "preview": "预览",
+  "remove": "删除",
+  "read": "已读",
+  "unread": "未读",
+  "search": "搜索"
+}

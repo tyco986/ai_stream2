@@ -1,0 +1,23 @@
+{
+  "name": "名称",
+  "source": "源文件",
+  "type": "类型",
+  "batchSize": "批大小",
+  "batchMode": "批模式",
+  "precision": "精度",
+  "classes": "类别",
+  "status": "状态",
+  "builtAt": "构建时间",
+  "ops": "操作",
+  "create": "新建",
+  "search": "搜索",
+  "build": "构建",
+  "upload": "上传",
+  "edit": "编辑",
+  "remove": "删除",
+  "statusLabel": {
+    "built": "已构建",
+    "not_built": "未构建",
+    "building": "构建中"
+  }
+}
