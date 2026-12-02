@@ -5,6 +5,7 @@ namespace rtsp {
 inline constexpr const char* RTSP_PROBE_PATH = "/rtsp/probe";
 inline constexpr const char* RTSP_PUBLISH_PATH = "/rtsp/publish";
 inline constexpr int FFPROBE_TIMEOUT = 5;
+inline constexpr int PROBE_THREAD_LIMIT = 32;
 inline constexpr const char* FFPROBE_BINARY = "ffprobe";
 inline constexpr const char* FFMPEG_BINARY = "ffmpeg";
 inline constexpr const char* KEY_PATHS = "paths";

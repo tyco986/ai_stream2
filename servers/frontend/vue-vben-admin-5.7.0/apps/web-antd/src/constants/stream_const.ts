@@ -23,6 +23,10 @@ export const STREAM_PAGE_SIZE = 20;
 
 export const STREAM_LIST_PATH = '/backend/streams';
 
+export const STREAM_PATH = '/backend/streams/{stream_id}';
+
+export const STREAM_PROBE_PATH = '/backend/streams/{stream_id}/probe';
+
 export const STREAM_BATCH_PATHS = {
   create: '/backend/streams/batch/create',
   mount: '/backend/streams/batch/mount',
@@ -32,8 +36,6 @@ export const STREAM_BATCH_PATHS = {
   unmount: '/backend/streams/batch/unmount',
   unrecord: '/backend/streams/batch/unrecord',
 } as const;
-
-export const STREAM_SELECTION_WIDTH = 48;
 
 export const STREAM_LIST_COLUMN_SPECS = {
   name: { min: 96, percent: 10 },
@@ -59,7 +61,11 @@ export const STREAM_GRID_COLUMNS_ALIGN = {
   ops: { align: 'center', headerAlign: 'center' },
 } as const;
 
-export const STREAM_ROW_HEIGHT = 40;
+export const STREAM_ROW_HEIGHT = 32;
+
+export const STREAM_SELECTION_WIDTH = 40;
+
+export const STREAM_VERTICAL_BORDER = true;
 
 export const STREAM_TOOLBAR_ACTIONS = [
   { key: 'create', needsSelection: false },
@@ -92,6 +98,11 @@ export const STREAM_OPS_VISUAL = {
     default: { animate: null, color: 'text-destructive', icon: 'boxicons:trash' },
   },
 } as const satisfies Record<string, StreamOpVisual>;
+
+export const STREAM_STATUS_CLASS = {
+  offline: 'text-destructive',
+  online: 'text-success',
+} as const;
 
 export const STREAM_OPS = [
   'mount',

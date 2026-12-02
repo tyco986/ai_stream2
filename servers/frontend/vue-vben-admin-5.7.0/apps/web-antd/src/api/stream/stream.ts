@@ -1,5 +1,11 @@
 import { backend } from '#/api/backend';
-import { STREAM_BATCH_PATHS, STREAM_LIST_PATH } from '#/constants/stream_const';
+import { STREAM_CREATE_PROBE_PATH } from '#/constants/stream_create_const';
+import {
+  STREAM_BATCH_PATHS,
+  STREAM_LIST_PATH,
+  STREAM_PATH,
+  STREAM_PROBE_PATH,
+} from '#/constants/stream_const';
 
 export interface StreamRecord {
   fps: null | number;
@@ -24,9 +30,22 @@ export interface StreamList {
 }
 
 export interface StreamWrite {
+  fps?: null | number;
   group_id: string;
+  height?: null | number;
   name: string;
+  probed_at?: null | string;
+  status?: 'offline' | 'online' | null;
   url: string;
+  width?: null | number;
+}
+
+export interface RtspProbe {
+  fps: null | number;
+  height: null | number;
+  probed_at: string;
+  status: string;
+  width: null | number;
 }
 
 export interface StreamListQuery {
@@ -62,13 +81,16 @@ export const unmountStreams = (ids: string[]) =>
   backend.post(STREAM_BATCH_PATHS.unmount, { ids });
 
 export const updateStream = (streamId: string, body: StreamWrite) =>
-  backend.request<StreamRecord>(`${STREAM_LIST_PATH}/${streamId}`, {
+  backend.request<StreamRecord>(STREAM_PATH.replace('{stream_id}', streamId), {
     data: body,
     method: 'PATCH',
   });
 
 export const deleteStream = (streamId: string) =>
-  backend.delete<StreamRecord>(`${STREAM_LIST_PATH}/${streamId}`);
+  backend.delete<StreamRecord>(STREAM_PATH.replace('{stream_id}', streamId));
 
 export const probeStream = (streamId: string) =>
-  backend.post<StreamRecord>(`${STREAM_LIST_PATH}/${streamId}/probe`);
+  backend.post<StreamRecord>(STREAM_PROBE_PATH.replace('{stream_id}', streamId));
+
+export const probeRtsp = (urls: string[]) =>
+  backend.post<Record<string, RtspProbe>>(STREAM_CREATE_PROBE_PATH, { urls });

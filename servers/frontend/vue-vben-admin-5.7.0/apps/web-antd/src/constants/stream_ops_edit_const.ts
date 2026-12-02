@@ -2,7 +2,9 @@ import type { ColumnWidthSpec } from '#/utils/columnWidth/columnWidth';
 import type { ModalPlacement } from '#/utils/modalPlacement/constants';
 import type { ModalSizeWithFixedHeight } from '#/utils/modalPlacement/modalSize';
 
-export const STREAM_OPS_EDIT_ROW_HEIGHT = 48;
+export const STREAM_OPS_EDIT_ROW_HEIGHT = 32;
+
+export const STREAM_OPS_EDIT_VERTICAL_BORDER = true;
 
 const STREAM_OPS_EDIT_MODAL_CHROME = 166;
 

@@ -1,6 +1,8 @@
 {
   "name": "Name",
+  "namePlaceholder": "Enter name",
   "url": "URL",
+  "urlPlaceholder": "Enter URL",
   "group": "Group",
   "width": "Width",
   "height": "Height",

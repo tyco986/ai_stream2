@@ -9,6 +9,7 @@ import {
   STREAM_OPS_VISUAL,
   STREAM_PAGE_SIZE,
   STREAM_ROW_HEIGHT,
+  STREAM_VERTICAL_BORDER,
   STREAM_SELECTION_WIDTH,
 } from '#/constants/stream_const';
 import { $t } from '#/locales';
@@ -75,6 +76,7 @@ export const streamGridOptions = (
   widths: Record<string, number>,
   query: StreamQuery,
 ): VxeGridProps<StreamRow> => ({
+  border: STREAM_VERTICAL_BORDER ? 'full' : false,
   columns: streamGridColumns(widths),
   height: 'auto',
   pagerConfig: { pageSize: STREAM_PAGE_SIZE },

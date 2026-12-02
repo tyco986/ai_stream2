@@ -1,6 +1,8 @@
 {
   "name": "名称",
+  "namePlaceholder": "输入名称",
   "url": "地址",
+  "urlPlaceholder": "输入地址",
   "group": "分组",
   "width": "宽度",
   "height": "高度",

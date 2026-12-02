@@ -5,28 +5,37 @@ import type { StreamPageApi } from './stream_page';
 import { computed, inject, ref, watch } from 'vue';
 
 import { useVbenModal, VbenButton, VbenIconButton } from '@vben/common-ui';
-import { Plus, Trash2 } from '@vben/icons';
+import { IconifyIcon, Plus } from '@vben/icons';
 
 import { useElementSize, useWindowSize } from '@vueuse/core';
-import { Input, Select } from 'ant-design-vue';
+import { Button, Input, Select } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { createStreams } from '#/api/stream/stream';
-import { STREAM_CREATE_MODAL_PLACEMENT, STREAM_CREATE_MODAL_WIDTH } from '#/constants/stream_create_const';
+import { createStreams, probeRtsp } from '#/api/stream/stream';
+import {
+  STREAM_CREATE_MODAL_PLACEMENT,
+  STREAM_CREATE_MODAL_WIDTH,
+  STREAM_CREATE_OPS,
+  STREAM_CREATE_TOOLBAR_ACTIONS,
+} from '#/constants/stream_create_const';
 import { $t } from '#/locales';
 import { applyModalPlacement, clearModalPlacement } from '#/utils/modalPlacement/modalPlacement';
 import { applyModalSize, clearModalSize, modalSize } from '#/utils/modalPlacement/modalSize';
 import { gridContentElement } from '#/utils/vxeGrid/gridContentElement';
 
 import {
+  streamCreateApplyProbe,
   streamCreateColumnWidths,
   streamCreateGridColumns,
   streamCreateGridOptions,
   streamCreateGroupId,
   streamCreateGroupOptions,
+  streamCreateItem,
+  streamCreateOpAppearance,
   streamCreateRow,
 } from './stream_create';
 import { STREAM_PAGE } from './stream_page';
+import { markStreamRequiredInvalid, streamRequiredFieldChanged } from './stream_required';
 
 const STREAM_CREATE_MODAL_PREFIX = 'stream-create';
 
@@ -42,10 +51,19 @@ const { width } = useElementSize(computed(() => gridContentElement(wrapRef.value
 const widths = computed(() => streamCreateColumnWidths(width.value));
 const page = inject(STREAM_PAGE) as StreamPageApi;
 const groupOptions = computed(() => streamCreateGroupOptions(page.tree.value));
+const selectedCount = ref(0);
+const probing = ref(new Set<StreamCreateRow>());
+
+const syncSelected = (params: { records: StreamCreateRow[] }) => {
+  selectedCount.value = params.records.length;
+};
 
 const [Grid, gridApi] = useVbenVxeGrid<StreamCreateRow>({
-  class: 'min-h-0 flex-1',
-  gridClass: 'p-0',
+  class: 'min-h-0 flex-1 rounded-none',
+  gridEvents: {
+    checkboxAll: syncSelected,
+    checkboxChange: syncSelected,
+  },
   gridOptions: streamCreateGridOptions(streamCreateColumnWidths(0)),
 });
 
@@ -78,6 +96,15 @@ const addRow = () => {
 
 const removeRow = (index: number) => {
   rows.value = rows.value.slice(0, index).concat(rows.value.slice(index + 1));
+  selectedCount.value = gridApi.grid?.getCheckboxRecords?.().length ?? 0;
+  syncConfirm();
+};
+
+const removeSelected = () => {
+  const picked = new Set(gridApi.grid.getCheckboxRecords());
+  rows.value = rows.value.filter((row) => !picked.has(row));
+  gridApi.grid.clearCheckboxRow();
+  selectedCount.value = 0;
   syncConfirm();
 };
 
@@ -94,19 +121,53 @@ const updateRow = (
   }[field](value);
   if (row) {
     row[field] = next;
+    field !== 'group_id' &&
+      streamRequiredFieldChanged(row, field) &&
+      gridApi.grid.updateData();
+  }
+};
+
+const probeRows = async (targets: StreamCreateRow[]) => {
+  probing.value = new Set([...probing.value, ...targets]);
+  try {
+    const data = await probeRtsp(targets.map((row) => row.url));
+    for (const row of targets) {
+      streamCreateApplyProbe(row, data[row.url]);
+    }
+  } finally {
+    probing.value = new Set([...probing.value].filter((row) => !targets.includes(row)));
+  }
+};
+
+const probeSelected = () => {
+  probeRows(gridApi.grid.getCheckboxRecords());
+};
+
+const probeRow = (index: number) => {
+  const row = rows.value[index];
+  if (row) {
+    probeRows([row]);
   }
 };
 
 const confirmCreate = async () => {
-  const items = rows.value.map((row) => ({
-    group_id: streamCreateGroupId(row.group_id),
-    name: row.name,
-    url: row.url,
-  }));
-  await createStreams(items);
-  await page.reloadStreams();
-  await page.loadTree();
-  modalApi.close();
+  const valid = markStreamRequiredInvalid(rows.value);
+  await (valid
+    ? createStreams(rows.value.map((row) => streamCreateItem(row)))
+    : gridApi.grid.updateData());
+  await (valid ? page.reloadStreams() : Promise.resolve());
+  await (valid ? page.loadTree() : Promise.resolve());
+  await (valid ? modalApi.close() : Promise.resolve());
+};
+
+const toolbarHandlers: Record<(typeof STREAM_CREATE_TOOLBAR_ACTIONS)[number]['key'], () => void> = {
+  probe: probeSelected,
+  remove: removeSelected,
+};
+
+const opsHandlers: Record<(typeof STREAM_CREATE_OPS)[number], (index: number) => void> = {
+  probe: probeRow,
+  remove: removeRow,
 };
 
 const [Modal, modalApi] = useVbenModal({
@@ -120,6 +181,8 @@ const [Modal, modalApi] = useVbenModal({
   onOpenChange(isOpen) {
     opened.value = isOpen;
     rows.value = [];
+    probing.value = new Set();
+    selectedCount.value = 0;
     syncConfirm();
     isOpen ? syncModalFrame() : clearModalFrame();
   },
@@ -139,11 +202,27 @@ watch([windowWidth, windowHeight], () => {
 
 <template>
   <Modal>
-    <div ref="wrapRef" class="flex h-full min-h-0 flex-col gap-2">
+    <div ref="wrapRef" class="flex h-full min-h-0 flex-col">
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
       <Grid :table-data="rows">
+        <template #toolbar-actions>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              v-for="action in STREAM_CREATE_TOOLBAR_ACTIONS"
+              :key="action.key"
+              :disabled="action.needsSelection && !selectedCount"
+              type="primary"
+              @click="toolbarHandlers[action.key]()"
+            >
+              {{ $t(`stream.${action.key}`) }}
+            </Button>
+          </div>
+        </template>
         <template #name="{ rowIndex }">
           <Input
             allow-clear
+            :bordered="false"
+            :placeholder="$t('stream.namePlaceholder')"
             size="small"
             :value="rows[rowIndex]?.name"
             @update:value="(value) => updateRow(rowIndex, 'name', value)"
@@ -152,6 +231,8 @@ watch([windowWidth, windowHeight], () => {
         <template #url="{ rowIndex }">
           <Input
             allow-clear
+            :bordered="false"
+            :placeholder="$t('stream.urlPlaceholder')"
             size="small"
             :value="rows[rowIndex]?.url"
             @update:value="(value) => updateRow(rowIndex, 'url', value)"
@@ -160,7 +241,9 @@ watch([windowWidth, windowHeight], () => {
         <template #group="{ rowIndex }">
           <Select
             allow-clear
-            class="w-full"
+            :bordered="false"
+            class="w-full [&_.ant-select-selector]:justify-center [&_.ant-select-selection-item]:pr-0! [&_.ant-select-selection-placeholder]:pr-0!"
+            dropdown-class-name="[&_.ant-select-item-option-content]:text-center"
             :dropdown-style="{ zIndex: STREAM_CREATE_DROPDOWN_Z_INDEX }"
             :options="groupOptions"
             size="small"
@@ -168,19 +251,42 @@ watch([windowWidth, windowHeight], () => {
             @update:value="(value) => updateRow(rowIndex, 'group_id', value as null | string | undefined)"
           />
         </template>
-        <template #ops="{ rowIndex }">
-          <VbenIconButton
-            class="text-destructive hover:text-destructive"
-            :tooltip="$t('stream.remove')"
-            @click="removeRow(rowIndex)"
-          >
-            <Trash2 class="size-4" />
-          </VbenIconButton>
+        <template #width="{ row }">
+          {{ row.width ?? '' }}
+        </template>
+        <template #height="{ row }">
+          {{ row.height ?? '' }}
+        </template>
+        <template #fps="{ row }">
+          {{ row.fps ?? '' }}
+        </template>
+        <template #status="{ row }">
+          {{ row.status ? $t(`stream.statusLabel.${row.status}`) : '' }}
+        </template>
+        <template #ops="{ row, rowIndex }">
+          <div class="inline-flex">
+            <VbenIconButton
+              v-for="key in STREAM_CREATE_OPS"
+              :key="key"
+              :disabled="key === 'probe' && probing.has(row)"
+              :tooltip="$t(`stream.${key}`)"
+              @click="opsHandlers[key](rowIndex)"
+            >
+              <IconifyIcon
+                class="size-4"
+                :class="[streamCreateOpAppearance(key, probing.has(row)).color, streamCreateOpAppearance(key, probing.has(row)).animate]"
+                :icon="streamCreateOpAppearance(key, probing.has(row)).icon"
+              />
+            </VbenIconButton>
+          </div>
         </template>
       </Grid>
-      <VbenButton class="w-full shrink-0" @click="addRow">
-        <Plus class="size-4" :stroke-width="3" />
-      </VbenButton>
+      <div class="shrink-0 px-2 pb-2">
+        <VbenButton class="w-full" @click="addRow">
+          <Plus class="size-4" :stroke-width="3" />
+        </VbenButton>
+      </div>
+      </div>
     </div>
   </Modal>
 </template>

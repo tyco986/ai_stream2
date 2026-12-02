@@ -25,7 +25,7 @@ import {
   unrecordStreams,
 } from '#/api/stream/stream';
 import { getStreamGroupTree } from '#/api/stream/stream_group';
-import { STREAM_OPS, STREAM_PAGE_SIZE, STREAM_TOOLBAR_ACTIONS } from '#/constants/stream_const';
+import { STREAM_OPS, STREAM_PAGE_SIZE, STREAM_STATUS_CLASS, STREAM_TOOLBAR_ACTIONS } from '#/constants/stream_const';
 import { ALL_GROUP_ID } from '#/constants/stream_group_tree_const';
 import { $t } from '#/locales';
 import { gridContentElement } from '#/utils/vxeGrid/gridContentElement';
@@ -215,7 +215,9 @@ onMounted(() => {
             />
           </template>
           <template #status="{ row }">
-            {{ $t(`stream.statusLabel.${row.status}`) }}
+            <span :class="STREAM_STATUS_CLASS[row.status]">
+              {{ $t(`stream.statusLabel.${row.status}`) }}
+            </span>
           </template>
           <template #probedAt="{ row }">
             {{ formatDateTime(row.probed_at ?? undefined) }}

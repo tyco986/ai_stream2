@@ -4,6 +4,7 @@ import {
   STREAM_OPS_EDIT_COLUMN_SPECS,
   STREAM_OPS_EDIT_GRID_COLUMNS_ALIGN,
   STREAM_OPS_EDIT_ROW_HEIGHT,
+  STREAM_OPS_EDIT_VERTICAL_BORDER,
 } from '#/constants/stream_ops_edit_const';
 import { ALL_GROUP_ID } from '#/constants/stream_group_tree_const';
 import { $t } from '#/locales';
@@ -12,9 +13,12 @@ import { columnWidths } from '#/utils/columnWidth/columnWidth';
 import type { StreamRow } from './stream';
 import type { StreamGroupTreeNode } from './stream_group_tree';
 
+import { streamRequiredCellClassName } from './stream_required';
+
 export interface StreamOpsEditRow {
   group_id: string;
   id: string;
+  invalid?: { name: boolean; url: boolean };
   name: string;
   url: string;
 }
@@ -86,6 +90,8 @@ export const streamOpsEditGridColumns = (
 export const streamOpsEditGridOptions = (
   widths: Record<string, number>,
 ): VxeGridProps<StreamOpsEditRow> => ({
+  border: STREAM_OPS_EDIT_VERTICAL_BORDER ? 'full' : false,
+  cellClassName: streamRequiredCellClassName,
   columns: streamOpsEditGridColumns(widths),
   data: [],
   height: 'auto',

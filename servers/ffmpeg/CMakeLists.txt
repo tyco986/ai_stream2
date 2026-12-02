@@ -14,6 +14,7 @@ add_executable(ffmpeg
     src/routes/video_route.cpp
     src/services/rtsp_service.cpp
     src/services/video_service.cpp
+    src/thread_pool/thread_pool.cpp
     src/response/response.cpp
 )
 

@@ -12,6 +12,7 @@ import {
   LOG_REDIS_COLUMNS_ALIGN,
   LOG_REDIS_COLUMN_SPECS,
   LOG_ROW_HEIGHT,
+  LOG_VERTICAL_BORDER,
 } from '#/constants/log_const';
 import { $t } from '#/locales';
 import { columnWidths } from '#/utils/columnWidth/columnWidth';
@@ -89,6 +90,7 @@ export const logGridOptions = (
   widths: Record<string, number>,
   redis: boolean,
 ): VxeGridProps<LogRow> => ({
+  border: LOG_VERTICAL_BORDER ? 'full' : false,
   columns: logGridColumns(widths, redis),
   data: [],
   height: 'auto',

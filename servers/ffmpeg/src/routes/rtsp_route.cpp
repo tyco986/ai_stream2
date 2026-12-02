@@ -5,11 +5,16 @@
 #include "services/rtsp_service.hpp"
 
 #include <chrono>
+#include <functional>
+#include <future>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include <nlohmann/json.hpp>
+
+ThreadPool RtspRoute::probePool{rtsp::PROBE_THREAD_LIMIT};
 
 void RtspRoute::bind(httplib::Server& server) {
     server.Post(rtsp::RTSP_PROBE_PATH, probe);
@@ -24,12 +29,26 @@ void RtspRoute::probe(const httplib::Request& request, httplib::Response& respon
         ? body[rtsp::KEY_URLS]
         : nlohmann::json::array();
     nlohmann::json data = nlohmann::json::object();
+    std::mutex mutex;
+    std::vector<std::future<void>> waits;
     for (const auto& item : urls) {
         const std::string url = item.is_string() ? item.get<std::string>() : "";
-        const nlohmann::json probed = item.is_string() ? FFmpegRTSP().probe(url) : nlohmann::json::object();
-        data[url] = probed;
+        if (item.is_string()) {
+            waits.push_back(probePool.submit(std::bind(&RtspRoute::probeOne, url, std::ref(data), std::ref(mutex))));
+        } else {
+            data[url] = nlohmann::json::object();
+        }
+    }
+    for (auto& wait : waits) {
+        wait.get();
     }
     http::Response::ok(response, data, rtsp::MSG_PROBE_OK);
+}
+
+void RtspRoute::probeOne(const std::string& url, nlohmann::json& data, std::mutex& mutex) {
+    const nlohmann::json probed = FFmpegRTSP().probe(url);
+    std::lock_guard<std::mutex> lock(mutex);
+    data[url] = probed;
 }
 
 void RtspRoute::publish(const httplib::Request& request, httplib::Response& response) {

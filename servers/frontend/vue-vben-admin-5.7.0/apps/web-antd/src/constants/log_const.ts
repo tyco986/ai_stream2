@@ -39,7 +39,9 @@ export const LOG_TREE_WIDTH = 168;
 
 export const LOG_DATE_WIDTH = 160;
 
-export const LOG_ROW_HEIGHT = 40;
+export const LOG_ROW_HEIGHT = 32;
+
+export const LOG_VERTICAL_BORDER = true;
 
 export const LOG_POPUP_Z_INDEX = 3000;
 

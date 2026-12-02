@@ -23,7 +23,7 @@ JSON 成功外壳：`{success, message, data}`。
 
 ### POST `/rtsp/probe`
 
-对 `urls` 逐条用 `ffprobe` 探测第一路视频流，超时 5 秒。在线时 `status` 为 `online`，`width`、`height` 为整数，`fps` 由 `r_frame_rate` 算出。离线时 `status` 为 `offline`，`width`、`height`、`fps` 为 `null`。`probed_at` 为 UTC 时间，格式 `YYYY-MM-DDTHH:MM:SSZ`。
+对 `urls` 用线程池并发 `ffprobe` 探测第一路视频流，同时最多 32 路，超时 5 秒。在线时 `status` 为 `online`，`width`、`height` 为整数，`fps` 由 `r_frame_rate` 算出。离线时 `status` 为 `offline`，`width`、`height`、`fps` 为 `null`。`probed_at` 为 UTC 时间，格式 `YYYY-MM-DDTHH:MM:SSZ`。
 
 入参：`urls`，字符串数组，RTSP 地址。缺省或不是数组时按空数组处理。
 

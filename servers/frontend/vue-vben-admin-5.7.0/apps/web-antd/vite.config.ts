@@ -17,6 +17,10 @@ export default defineConfig(async () => {
             changeOrigin: true,
             target: 'http://ai_stream2_backend:8001',
           },
+          '/ffmpeg': {
+            changeOrigin: true,
+            target: 'http://ai_stream2_backend:8001',
+          },
         },
       },
     },

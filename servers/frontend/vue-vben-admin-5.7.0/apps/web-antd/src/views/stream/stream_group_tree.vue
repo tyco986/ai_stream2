@@ -11,7 +11,7 @@ import { Tree, useVbenModal, VbenDropdownMenu, VbenIconButton } from '@vben/comm
 import { EllipsisVertical } from '@vben/icons';
 
 import { deleteStreamGroup } from '#/api/stream/stream_group';
-import { ALL_GROUP_ID, STREAM_GROUP_MENU_ACTIONS, STREAM_GROUP_TREE_WIDTH } from '#/constants/stream_group_tree_const';
+import { ALL_GROUP_ID, STREAM_GROUP_MENU_ACTIONS, STREAM_GROUP_TREE_ROW_HEIGHT, STREAM_GROUP_TREE_WIDTH } from '#/constants/stream_group_tree_const';
 import { $t } from '#/locales';
 
 import StreamGroupCreateModal from './stream_group_create.vue';
@@ -107,6 +107,10 @@ const streamTreeLabel = (node: StreamGroupTreeNode) => {
 <style scoped>
 .stream-group-tree :deep(.container > div:has(.item-all-checkbox)) {
   display: none;
+}
+
+.stream-group-tree :deep(.tree-node) {
+  height: v-bind('`${STREAM_GROUP_TREE_ROW_HEIGHT}px`');
 }
 
 .stream-group-tree :deep(.tree-node > .h-4.w-4:last-child) {

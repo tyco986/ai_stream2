@@ -2,6 +2,7 @@
 import type { StreamRow } from './stream';
 import type { StreamOpsEditRow } from './stream_ops_edit';
 import type { StreamPageApi } from './stream_page';
+import type { StreamRequiredField } from './stream_required';
 
 import { computed, inject, ref, watch } from 'vue';
 
@@ -22,7 +23,6 @@ import { applyModalSize, clearModalSize, modalSizeWithFixedHeight } from '#/util
 import { gridContentElement } from '#/utils/vxeGrid/gridContentElement';
 
 import { streamCreateGroupId, streamCreateGroupOptions } from './stream_create';
-import { STREAM_PAGE } from './stream_page';
 import {
   streamOpsEditColumnWidths,
   streamOpsEditGridColumns,
@@ -30,6 +30,8 @@ import {
   streamOpsEditGroupId,
   streamOpsEditRow,
 } from './stream_ops_edit';
+import { STREAM_PAGE } from './stream_page';
+import { markStreamRequiredInvalid, streamRequiredFieldChanged } from './stream_required';
 
 const STREAM_OPS_EDIT_MODAL_PREFIX = 'stream-ops-edit';
 
@@ -69,25 +71,37 @@ const clearModalFrame = () => {
   clearModalSize(STREAM_OPS_EDIT_MODAL_PREFIX);
 };
 
+const updateRow = (
+  row: StreamOpsEditRow,
+  field: StreamRequiredField,
+  value: null | string | undefined,
+) => {
+  row[field] = value ?? '';
+  streamRequiredFieldChanged(row, field) && gridApi.grid.updateData();
+};
+
 const confirmEdit = async () => {
   const row = (gridApi.grid.getData() as StreamOpsEditRow[])[0];
+  const valid = Boolean(row && markStreamRequiredInvalid([row]));
   const current = source.value;
   const previousGroupId = current
     ? streamOpsEditGroupId(page.tree.value, current.group_name)
     : '';
-  await (row
+  await (valid && row
     ? updateStream(row.id, {
         group_id: row.group_id,
         name: row.name,
         url: row.url,
       })
-    : Promise.resolve());
-  await page.reloadStreams();
+    : row
+      ? gridApi.grid.updateData()
+      : Promise.resolve());
+  await (valid ? page.reloadStreams() : Promise.resolve());
   const treeChanged = Boolean(
-    row && current && (current.name !== row.name || previousGroupId !== row.group_id),
+    valid && row && current && (current.name !== row.name || previousGroupId !== row.group_id),
   );
   await (treeChanged ? page.loadTree() : Promise.resolve());
-  await (row ? modalApi.close() : Promise.resolve());
+  await (valid && row ? modalApi.close() : Promise.resolve());
 };
 
 const [Modal, modalApi] = useVbenModal({
@@ -124,15 +138,31 @@ watch([windowWidth, windowHeight], () => {
     <div ref="wrapRef" class="flex h-full min-h-0 flex-col">
       <Grid>
         <template #name="{ row }">
-          <Input v-model:value="row.name" allow-clear size="small" />
+          <Input
+            allow-clear
+            :bordered="false"
+            :placeholder="$t('stream.namePlaceholder')"
+            size="small"
+            :value="row.name"
+            @update:value="(value) => updateRow(row, 'name', value)"
+          />
         </template>
         <template #url="{ row }">
-          <Input v-model:value="row.url" allow-clear size="small" />
+          <Input
+            allow-clear
+            :bordered="false"
+            :placeholder="$t('stream.urlPlaceholder')"
+            size="small"
+            :value="row.url"
+            @update:value="(value) => updateRow(row, 'url', value)"
+          />
         </template>
         <template #group="{ row }">
           <Select
             allow-clear
-            class="w-full"
+            :bordered="false"
+            class="w-full [&_.ant-select-selector]:justify-center [&_.ant-select-selection-item]:pr-0! [&_.ant-select-selection-placeholder]:pr-0!"
+            dropdown-class-name="[&_.ant-select-item-option-content]:text-center"
             :dropdown-style="{ zIndex: STREAM_OPS_EDIT_DROPDOWN_Z_INDEX }"
             :options="groupOptions"
             size="small"
