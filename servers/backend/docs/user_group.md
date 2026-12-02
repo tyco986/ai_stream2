@@ -4,7 +4,7 @@
 
 JSON 成功外壳：`{success, message, data}`。
 
-组对象键：`id`、`name`、`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`recording_crud`、`node_crud`、`user_crud`、`event_crud`。每个 CRUD 值为 4 个字符，下标依次是 create、read、update、delete，`1` 表示允许。
+组对象键：`id`、`name`、`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`media_crud`、`user_crud`、`event_crud`。每个 CRUD 值为 4 个字符，下标依次是 create、read、update、delete，`1` 表示允许。
 
 admin 组固定 `id` = `00000000-0000-4000-8000-000000000003`。不可改、不可删。
 
@@ -16,19 +16,19 @@ admin 组固定 `id` = `00000000-0000-4000-8000-000000000003`。不可改、不�
 |------|------|--------|------------------|------|
 | `GET` | `/backend/users/groups` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
 | `GET` | `/backend/users/groups/map` | 无 | `{组名: id}` | 组名到 id |
-| `POST` | `/backend/users/groups` | `name` 与八个 `*_crud` | 组对象 | 新建组 |
+| `POST` | `/backend/users/groups` | `name` 与七个 `*_crud` | 组对象 | 新建组 |
 | `GET` | `/backend/users/groups/{group_id}` | path：`group_id` | 组对象 | 详情 |
-| `PATCH` | `/backend/users/groups/{group_id}` | `name` 与八个 `*_crud` | 组对象 | 全量更新 |
+| `PATCH` | `/backend/users/groups/{group_id}` | `name` 与七个 `*_crud` | 组对象 | 全量更新 |
 | `DELETE` | `/backend/users/groups/{group_id}` | path：`group_id` | 组对象 | 删除组，成员 `group_id` 置空 |
 | `GET` | `/backend/users/groups/{group_id}/members` | path：`group_id` | `{用户名: id}` | 组内用户 |
 | `GET` | `/backend/users/groups/{group_id}/candidates` | path：`group_id` | `{用户名: id}` | 不在该组的用户 |
 | `PUT` | `/backend/users/groups/{group_id}/members` | `user_ids` | `{用户名: id}` | 设置组成员 |
 
-CRUD 键：`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`recording_crud`、`node_crud`、`user_crud`、`event_crud`。
+CRUD 键：`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`media_crud`、`user_crud`、`event_crud`。
 
 ### GET `/backend/users/groups`
 
-`page` 默认 `1`，`page_size` 默认 `20`。`search` 匹配 id、name 和八个 CRUD 列。按 name 排序。
+`page` 默认 `1`，`page_size` 默认 `20`。`search` 匹配 id、name 和七个 CRUD 列。按 name 排序。
 
 入参（query）：`search`、`page`、`page_size`。
 
@@ -42,7 +42,7 @@ CRUD 键：`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`re
 
 ### POST `/backend/users/groups`
 
-入参：`name` 与八个 CRUD 键，全部写入。
+入参：`name` 与七个 CRUD 键，全部写入。
 
 出参 `data`：组对象。`message`：`Created user group`。失败 `500`，`Failed to create user group`。
 
@@ -54,9 +54,9 @@ CRUD 键：`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`re
 
 ### PATCH `/backend/users/groups/{group_id}`
 
-一次写入 `name` 和八个 CRUD 列。admin 组 `409`，`admin group cannot be changed`。
+一次写入 `name` 和七个 CRUD 列。admin 组 `409`，`admin group cannot be changed`。
 
-入参：`name` 与八个 CRUD 键。
+入参：`name` 与七个 CRUD 键。
 
 出参 `data`：组对象。`message`：`Updated user group`。不存在 `404`，`group not found`。
 
@@ -102,9 +102,8 @@ CRUD 键：`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`re
 | `model_crud` | CHAR(4) | 无 | NOT NULL |
 | `preview_crud` | CHAR(4) | 无 | NOT NULL |
 | `pipeline_crud` | CHAR(4) | 无 | NOT NULL |
-| `recording_crud` | CHAR(4) | 无 | NOT NULL |
-| `node_crud` | CHAR(4) | 无 | NOT NULL |
+| `media_crud` | CHAR(4) | 无 | NOT NULL |
 | `user_crud` | CHAR(4) | 无 | NOT NULL |
 | `event_crud` | CHAR(4) | 无 | NOT NULL |
 
-种子行：`id` = `00000000-0000-4000-8000-000000000003`，`name` = `admin`，八列均为 `1111`。触发器拒绝更新或删除该行。
+种子行：`id` = `00000000-0000-4000-8000-000000000003`，`name` = `admin`，七列均为 `1111`。触发器拒绝更新或删除该行。

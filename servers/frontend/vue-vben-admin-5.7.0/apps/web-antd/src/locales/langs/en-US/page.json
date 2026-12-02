@@ -29,5 +29,10 @@
   },
   "preview": {
     "title": "Preview"
+  },
+  "header": {
+    "dashboard": "Dashboard",
+    "database": "Database",
+    "logs": "Logs"
   }
 }

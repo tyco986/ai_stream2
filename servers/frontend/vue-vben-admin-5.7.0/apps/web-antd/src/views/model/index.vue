@@ -4,6 +4,7 @@ import type { ModelRow } from './columns';
 import { computed, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { useElementSize } from '@vueuse/core';
 import { Button, Input } from 'ant-design-vue';
@@ -70,7 +71,7 @@ watch(widths, (value) => {
           {{ $t(`model.statusLabel.${row.status}`) }}
         </template>
         <template #builtAt="{ row }">
-          {{ row.built_at ?? '' }}
+          {{ formatDateTime(row.built_at ?? undefined) }}
         </template>
         <template #ops>
           <Button size="small" type="link">{{ $t('model.build') }}</Button>

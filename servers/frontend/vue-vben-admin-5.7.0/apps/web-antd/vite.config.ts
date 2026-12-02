@@ -13,6 +13,10 @@ export default defineConfig(async () => {
             target: 'http://localhost:5320/api',
             ws: true,
           },
+          '/backend': {
+            changeOrigin: true,
+            target: 'http://ai_stream2_backend:8001',
+          },
         },
       },
     },

@@ -45,7 +45,7 @@ RUN rm -f /etc/apt/sources.list.d/debian.sources \
     && rm -rf /tmp/drogon /tmp/drogon-build
 
 WORKDIR /app
-EXPOSE 8000
+EXPOSE 8001
 
 
 FROM base AS build
@@ -63,6 +63,7 @@ FROM build AS dev
 FROM base AS prod
 
 COPY --from=build /app/backend /app/backend
+COPY --from=build /src/config.json /app/config.json
 COPY --from=build /src/locales /app/locales
 COPY --from=build /src/src/db/migrations /app/migrations
 CMD ["/app/backend"]

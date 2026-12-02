@@ -1,6 +1,6 @@
 # Node
 
-路径：`GET /backend/nodes`。经 `AuthFilter`，权限为 `node_crud` 的读位。
+路径：`GET /backend/nodes`。经 `AuthFilter`。任意已登录用户可调，不查用户组 CRUD。
 
 JSON 成功外壳：`{success, message, data}`。`data` 的键是 Beszel system id。没有节点时 `data` 为 `{}`。
 

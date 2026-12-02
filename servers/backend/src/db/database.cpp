@@ -5,6 +5,7 @@
 #include "constants/database_const.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <fstream>
 #include <sstream>
@@ -78,14 +79,58 @@ std::vector<std::string> Database::statements(const std::filesystem::path& path)
   }
   std::stringstream buffer;
   buffer << input.rdbuf();
+  const std::string source = buffer.str();
   std::vector<std::string> result;
   std::string statement;
-  std::stringstream source(buffer.str());
-  while (std::getline(source, statement, ';')) {
-    const auto begin = statement.find_first_not_of(" \t\r\n");
-    if (begin != std::string::npos) {
-      result.push_back(statement.substr(begin));
+  std::string dollar;
+  bool quoted = false;
+  bool lineComment = false;
+  for (size_t index = 0; index < source.size(); ++index) {
+    const char current = source[index];
+    const char next = index + 1 < source.size() ? source[index + 1] : '\0';
+    statement.push_back(current);
+    if (lineComment) {
+      lineComment = current != '\n';
+    } else if (!dollar.empty()) {
+      if (source.compare(index, dollar.size(), dollar) == 0) {
+        statement.append(dollar, 1, std::string::npos);
+        index += dollar.size() - 1;
+        dollar.clear();
+      }
+    } else if (quoted) {
+      if (current == '\'' && next == '\'') {
+        statement.push_back(next);
+        ++index;
+      }
+      quoted = current != '\'' || next == '\'';
+    } else if (current == '-' && next == '-') {
+      statement.push_back(next);
+      ++index;
+      lineComment = true;
+    } else if (current == '\'') {
+      quoted = true;
+    } else if (current == '$') {
+      size_t cursor = index + 1;
+      while (cursor < source.size() &&
+             (std::isalnum(static_cast<unsigned char>(source[cursor])) || source[cursor] == '_')) {
+        ++cursor;
+      }
+      if (cursor < source.size() && source[cursor] == '$') {
+        dollar = source.substr(index, cursor - index + 1);
+        statement.append(dollar, 1, std::string::npos);
+        index = cursor;
+      }
+    } else if (current == ';') {
+      const auto begin = statement.find_first_not_of(" \t\r\n");
+      if (begin != std::string::npos) {
+        result.push_back(statement.substr(begin));
+      }
+      statement.clear();
     }
+  }
+  const auto begin = statement.find_first_not_of(" \t\r\n");
+  if (begin != std::string::npos) {
+    result.push_back(statement.substr(begin));
   }
   return result;
 }

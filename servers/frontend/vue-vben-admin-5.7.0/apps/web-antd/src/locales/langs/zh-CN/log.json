@@ -1,0 +1,18 @@
+{
+  "title": "日志",
+  "ts": "TS",
+  "code": "Code",
+  "method": "Method",
+  "url": "URL",
+  "input": "Input",
+  "output": "Output",
+  "steps": "Steps",
+  "latency": "Latency (ms)",
+  "header": "Header",
+  "topic": "Topic",
+  "payload": "Payload",
+  "enable": "Enable",
+  "disable": "Disable",
+  "remove": "Remove",
+  "removeAll": "Remove All"
+}

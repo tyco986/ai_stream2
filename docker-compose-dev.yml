@@ -71,6 +71,7 @@ services:
     volumes:
       - *localtime
       - ./servers/backend:/src
+      - ./servers/backend/config.json:/app/config.json
       - ./servers/backend/locales:/app/locales
       - ./servers/backend/src/db/migrations:/app/migrations
       - ./logs:/root/logs

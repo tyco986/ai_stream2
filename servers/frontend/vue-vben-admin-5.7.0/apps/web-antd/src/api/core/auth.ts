@@ -1,4 +1,6 @@
+import { backend } from '#/api/backend';
 import { baseRequestClient, requestClient } from '#/api/request';
+import { AUTH_LOGIN_PATH } from '#/constants/auth_const';
 
 export namespace AuthApi {
   /** 登录接口参数 */
@@ -22,7 +24,11 @@ export namespace AuthApi {
  * 登录
  */
 export async function loginApi(data: AuthApi.LoginParams) {
-  return requestClient.post<AuthApi.LoginResult>('/auth/login', data);
+  const result = await backend.post<{ token: string }>(AUTH_LOGIN_PATH, {
+    passwd: data.password,
+    username: data.username,
+  });
+  return { accessToken: result.token };
 }
 
 /**

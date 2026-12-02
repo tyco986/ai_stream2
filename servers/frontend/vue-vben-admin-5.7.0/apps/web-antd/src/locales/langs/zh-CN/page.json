@@ -29,5 +29,10 @@
   },
   "preview": {
     "title": "预览"
+  },
+  "header": {
+    "dashboard": "仪表盘",
+    "database": "数据库",
+    "logs": "日志"
   }
 }

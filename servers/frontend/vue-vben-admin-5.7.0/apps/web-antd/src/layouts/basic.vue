@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import type { NotificationItem } from '@vben/layouts';
 
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { AuthenticationLoginExpiredModal } from '@vben/common-ui';
+import { AuthenticationLoginExpiredModal, useVbenModal, VbenIconButton } from '@vben/common-ui';
 import { VBEN_DOC_URL, VBEN_GITHUB_URL } from '@vben/constants';
 import { useWatermark } from '@vben/hooks';
-import { BookOpenText, CircleHelp, SvgGithubIcon } from '@vben/icons';
+import { BookOpenText, CircleHelp, IconifyIcon, SvgGithubIcon } from '@vben/icons';
 import {
   BasicLayout,
   LockScreen,
@@ -18,9 +18,20 @@ import { preferences, usePreferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 import { openWindow } from '@vben/utils';
 
+import { statusLogs } from '#/api/log/log';
+import { BESZEL_ICON, BESZEL_URL } from '#/constants/beszel_const';
+import { DEBUG_USERNAME } from '#/constants/global_const';
+import { LOG_ENTRY_ENABLED_CLASS, LOG_ENTRY_ICON } from '#/constants/log_const';
+import { PGWEB_ICON, PGWEB_URL } from '#/constants/pgweb_const';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 import LoginForm from '#/views/_core/authentication/login.vue';
+import { logEnabled } from '#/views/log/log';
+import LogModal from '#/views/log/log.vue';
+
+const [LogsModal, logsModalApi] = useVbenModal({
+  connectedComponent: LogModal,
+});
 
 const notifications = ref<NotificationItem[]>([
   {
@@ -77,6 +88,15 @@ const notifications = ref<NotificationItem[]>([
 
 const router = useRouter();
 const userStore = useUserStore();
+const isDebugUser = computed(
+  () => userStore.userInfo?.username === DEBUG_USERNAME,
+);
+
+onMounted(async () => {
+  if (isDebugUser.value) {
+    logEnabled.value = (await statusLogs()).enabled;
+  }
+});
 const authStore = useAuthStore();
 const accessStore = useAccessStore();
 const { destroyWatermark, updateWatermark } = useWatermark();
@@ -217,7 +237,42 @@ watch(
 </script>
 
 <template>
+  <LogsModal />
   <BasicLayout @clear-preferences-and-logout="handleLogout">
+    <template #header-right-1>
+      <VbenIconButton
+        v-if="isDebugUser"
+        class="mr-1"
+        :tooltip="$t('page.header.dashboard')"
+        @click="openWindow(BESZEL_URL, { target: '_blank' })"
+      >
+        <IconifyIcon class="size-4" :icon="BESZEL_ICON" />
+      </VbenIconButton>
+    </template>
+    <template #header-right-2>
+      <VbenIconButton
+        v-if="isDebugUser"
+        class="mr-1"
+        :tooltip="$t('page.header.database')"
+        @click="openWindow(PGWEB_URL, { target: '_blank' })"
+      >
+        <IconifyIcon class="size-4" :icon="PGWEB_ICON" />
+      </VbenIconButton>
+    </template>
+    <template #header-right-3>
+      <VbenIconButton
+        v-if="isDebugUser"
+        class="mr-1"
+        :tooltip="$t('page.header.logs')"
+        @click="logsModalApi.open()"
+      >
+        <IconifyIcon
+          class="size-4"
+          :class="logEnabled ? LOG_ENTRY_ENABLED_CLASS : ''"
+          :icon="LOG_ENTRY_ICON"
+        />
+      </VbenIconButton>
+    </template>
     <template #user-dropdown>
       <UserDropdown
         :avatar

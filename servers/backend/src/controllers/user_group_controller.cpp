@@ -75,8 +75,7 @@ void UserGroupController::create(
                                               json[user::KEY_MODEL_CRUD],
                                               json[user::KEY_PREVIEW_CRUD],
                                               json[user::KEY_PIPELINE_CRUD],
-                                              json[user::KEY_RECORDING_CRUD],
-                                              json[user::KEY_NODE_CRUD],
+                                              json[user::KEY_MEDIA_CRUD],
                                               json[user::KEY_USER_CRUD],
                                               json[user::KEY_EVENT_CRUD]),
                                user::MSG_CREATE_OK);
@@ -104,8 +103,7 @@ void UserGroupController::update(
                                               json[user::KEY_MODEL_CRUD],
                                               json[user::KEY_PREVIEW_CRUD],
                                               json[user::KEY_PIPELINE_CRUD],
-                                              json[user::KEY_RECORDING_CRUD],
-                                              json[user::KEY_NODE_CRUD],
+                                              json[user::KEY_MEDIA_CRUD],
                                               json[user::KEY_USER_CRUD],
                                               json[user::KEY_EVENT_CRUD]),
                                user::MSG_UPDATE_OK);

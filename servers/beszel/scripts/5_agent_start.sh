@@ -61,7 +61,10 @@ auth = call(
 )
 token = auth["token"]
 key = call("/api/beszel/getkey", token=token)["key"]
-universal = call("/api/beszel/universal-token?enable=1&permanent=1", token=token)["token"]
+state = call("/api/beszel/universal-token", token=token)
+universal = state["token"] if state.get("permanent") and state.get("token") else None
+if not universal:
+    universal = call("/api/beszel/universal-token?enable=1&permanent=1", token=token)["token"]
 print(key)
 print(universal)
 PY

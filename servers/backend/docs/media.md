@@ -1,6 +1,6 @@
 # Media
 
-前缀：`/backend/media`。全部接口经 `AuthFilter`。
+前缀：`/backend/media`。全部接口经 `AuthFilter`，权限为 `media_crud`。
 
 JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content` 与 `GET /media/{media_id}/download` 成功时直接返回原文件，`POST /media/batch/download` 成功时直接返回 zip，三者都不套这层外壳。
 

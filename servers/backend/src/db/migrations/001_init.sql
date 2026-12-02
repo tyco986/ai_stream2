@@ -7,8 +7,7 @@ CREATE TABLE user_group (
   model_crud CHAR(4) NOT NULL,
   preview_crud CHAR(4) NOT NULL,
   pipeline_crud CHAR(4) NOT NULL,
-  recording_crud CHAR(4) NOT NULL,
-  node_crud CHAR(4) NOT NULL,
+  media_crud CHAR(4) NOT NULL,
   user_crud CHAR(4) NOT NULL,
   event_crud CHAR(4) NOT NULL
 );
@@ -23,11 +22,10 @@ CREATE TABLE "user" (
   last_login TIMESTAMPTZ
 );
 
-INSERT INTO user_group (id, name, stream_crud, model_crud, preview_crud, pipeline_crud, recording_crud, node_crud, user_crud, event_crud)
+INSERT INTO user_group (id, name, stream_crud, model_crud, preview_crud, pipeline_crud, media_crud, user_crud, event_crud)
 VALUES (
   '00000000-0000-4000-8000-000000000003',
   'admin',
-  '1111',
   '1111',
   '1111',
   '1111',

@@ -13,18 +13,18 @@ mkdir -p "${ROOT}/logs/backend" "${ROOT}/media" "${ROOT}/events" "${ROOT}/models
 docker network create "${PROJECT_NAME}" 2>/dev/null || true
 docker rm -f "${PROJECT_NAME}_backend" 2>/dev/null || true
 
-HOST_PORT="${BACKEND_HOST_PORT:-8001}"
-echo "Backend API: http://127.0.0.1:${HOST_PORT}/health"
+echo "Backend API: http://127.0.0.1:8001/health"
 echo "Mode:        dev image=${IMAGE}"
 
 docker run -d \
   --name "${PROJECT_NAME}_backend" \
   --ulimit core=0 \
   --network "${PROJECT_NAME}" \
-  -p "${HOST_PORT}:8000" \
+  -p 8001:8001 \
   -e PROJECT_NAME="${PROJECT_NAME}" \
   -v /etc/localtime:/etc/localtime:ro \
   -v "${ROOT}/servers/backend:/src" \
+  -v "${ROOT}/servers/backend/config.json:/app/config.json" \
   -v "${ROOT}/servers/backend/locales:/app/locales" \
   -v "${ROOT}/servers/backend/src/db/migrations:/app/migrations" \
   -v "${ROOT}/logs:/root/logs" \

@@ -6,7 +6,7 @@ const routes: RouteRecordRaw[] = [
   {
     name: 'Stream',
     path: '/stream',
-    component: () => import('#/views/stream/index.vue'),
+    component: () => import('#/views/stream/stream.vue'),
     meta: {
       icon: 'lucide:video',
       order: 10,

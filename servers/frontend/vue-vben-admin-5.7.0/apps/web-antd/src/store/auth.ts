@@ -10,8 +10,15 @@ import { resetAllStores, useAccessStore, useUserStore } from '@vben/stores';
 import { notification } from 'ant-design-vue';
 import { defineStore } from 'pinia';
 
-import { getAccessCodesApi, getUserInfoApi, loginApi, logoutApi } from '#/api';
+import { getUserInfoApi, loginApi } from '#/api';
+import { AUTH_TOKEN_COOKIE } from '#/constants/auth_const';
 import { $t } from '#/locales';
+
+function syncTokenCookie(token: null | string) {
+  document.cookie = token
+    ? `${AUTH_TOKEN_COOKIE}=${encodeURIComponent(token)}; path=/`
+    : `${AUTH_TOKEN_COOKIE}=; path=/; max-age=0`;
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -35,20 +42,13 @@ export const useAuthStore = defineStore('auth', () => {
       loginLoading.value = true;
       const { accessToken } = await loginApi(params);
 
-      // 如果成功获取到 accessToken
       if (accessToken) {
         accessStore.setAccessToken(accessToken);
+        syncTokenCookie(accessToken);
 
-        // 获取用户信息并存储到 accessStore 中
-        const [fetchUserInfoResult, accessCodes] = await Promise.all([
-          fetchUserInfo(),
-          getAccessCodesApi(),
-        ]);
-
-        userInfo = fetchUserInfoResult;
-
+        userInfo = await fetchUserInfo();
         userStore.setUserInfo(userInfo);
-        accessStore.setAccessCodes(accessCodes);
+        accessStore.setAccessCodes([]);
 
         if (accessStore.loginExpired) {
           accessStore.setLoginExpired(false);
@@ -78,11 +78,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(redirect: boolean = true) {
-    try {
-      await logoutApi();
-    } catch {
-      // 不做任何处理
-    }
+    syncTokenCookie(null);
     resetAllStores();
     accessStore.setLoginExpired(false);
 
@@ -98,6 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUserInfo() {
+    syncTokenCookie(accessStore.accessToken);
     const userInfo = await getUserInfoApi();
     userStore.setUserInfo(userInfo);
     return userInfo;

@@ -4,6 +4,7 @@ import type { EventRow } from './columns';
 import { computed, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { useElementSize } from '@vueuse/core';
 import { Button, Input } from 'ant-design-vue';
@@ -64,7 +65,7 @@ watch(widths, (value) => {
           />
         </template>
         <template #occurredAt="{ row }">
-          {{ row.occurred_at }}
+          {{ formatDateTime(row.occurred_at) }}
         </template>
         <template #source="{ row }">
           {{ row.stream_name || row.media_name || '' }}
