@@ -6,7 +6,7 @@
 #include "constants/redis_const.hpp"
 #include "constants/pipeline_const.hpp"
 #include "constants/response_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 #include "services/event_hub.hpp"
 
 #include <MediaInfoDLL/MediaInfoDLL.h>

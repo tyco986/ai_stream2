@@ -10,11 +10,10 @@ import { useElementSize, useWindowSize } from '@vueuse/core';
 import { DatePicker } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { disableLogs, enableLogs, getLogs, removeLogs, statusLogs } from '#/api/log/log';
+import { disableLogs, enableLogs, getLoggers, getLogs, removeLogs, statusLogs } from '#/api/log/log';
 import {
   LOG_DATE_FORMAT,
   LOG_DATE_WIDTH,
-  LOG_DEFAULT_PAGE,
   LOG_DETAIL_ICON,
   LOG_MODAL_PLACEMENT,
   LOG_MODAL_PREFIX,
@@ -38,7 +37,7 @@ import {
   logHttpColumnWidths,
   logRedisColumnWidths,
   logRows,
-  logTreeData,
+  logTreeNodes,
 } from './log';
 import LogDetailModal from './log_detail.vue';
 
@@ -48,7 +47,8 @@ const LOG_MODAL_CLASS =
 const opened = ref(false);
 const wrapRef = ref<HTMLElement>();
 const date = ref(logDateToday());
-const page = ref<(typeof LOG_DEFAULT_PAGE) | string>(LOG_DEFAULT_PAGE);
+const page = ref('');
+const tree = ref<LogTreeNode[]>([]);
 const rows = ref<LogRow[]>([]);
 const { height: windowHeight, width: windowWidth } = useWindowSize();
 const { width } = useElementSize(computed(() => gridContentElement(wrapRef.value)));
@@ -88,11 +88,13 @@ const loadLogs = async () => {
 
 const openLogs = async () => {
   date.value = logDateToday();
-  page.value = LOG_DEFAULT_PAGE;
   rows.value = [];
   syncModalFrame();
-  const [status] = await Promise.all([statusLogs(), loadLogs()]);
+  const [status, loggers] = await Promise.all([statusLogs(), getLoggers()]);
+  tree.value = logTreeNodes(loggers);
+  page.value = tree.value[0]?.id ?? '';
   logEnabled.value = status.enabled;
+  await loadLogs();
 };
 
 const [Modal] = useVbenModal({
@@ -111,6 +113,7 @@ const toolbarDisabled = (key: (typeof LOG_TOOLBAR_ACTIONS)[number]['key']) =>
   ({
     disable: !logEnabled.value,
     enable: logEnabled.value,
+    refresh: false,
     remove: false,
     removeAll: false,
   })[key];
@@ -119,6 +122,7 @@ const toolbarClass = (key: (typeof LOG_TOOLBAR_ACTIONS)[number]['key']) =>
   ({
     disable: LOG_SWITCH_DISABLED_CLASS,
     enable: LOG_SWITCH_DISABLED_CLASS,
+    refresh: '',
     remove: '',
     removeAll: '',
   })[key];
@@ -129,6 +133,9 @@ const toolbarHandlers: Record<(typeof LOG_TOOLBAR_ACTIONS)[number]['key'], () =>
   },
   enable: async () => {
     logEnabled.value = (await enableLogs()).enabled;
+  },
+  refresh: () => {
+    loadLogs();
   },
   remove: async () => {
     await removeLogs({ page: page.value });
@@ -176,7 +183,7 @@ watch([windowWidth, windowHeight], () => {
           label-field="name"
           :model-value="page"
           :show-icon="false"
-          :tree-data="logTreeData"
+          :tree-data="tree"
           value-field="id"
           @select="selectPage"
         >

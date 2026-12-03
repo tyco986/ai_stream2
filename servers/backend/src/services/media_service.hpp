@@ -8,12 +8,14 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
+#include <vector>
 
 class MediaService {
  public:
   explicit MediaService(drogon::orm::DbClientPtr dbClient);
-  Json::Value listUploadFile(int page, long pageSize, const std::string& userId, const std::string& type, const std::string& search);
-  Json::Value listPipelineFile(int page, long pageSize, const std::string& type, const std::string& search, const std::string& folder);
+  Json::Value listUploadFile(int page, long pageSize, const std::string& userId, const std::string& type, const std::string& search, const std::string& date);
+  Json::Value listPipelineFile(int page, long pageSize, const std::string& type, const std::string& search, const std::string& folder, const std::string& date);
   Json::Value listRecordingFile(int page, long pageSize, const std::string& type, const std::string& search, const std::string& folder, const std::string& date);
   Json::Value listUploadFolder();
   Json::Value listPipelineFolder();
@@ -36,6 +38,7 @@ class MediaService {
   Json::Value removeFile(const std::string& mediaId);
   Json::Value remove(const std::string& mediaId);
   Json::Value removeFolder(const std::string& folder);
+  std::vector<std::pair<std::string, std::filesystem::path>> downloadFolder(const std::string& folder);
   Json::Value update(const Json::Value& type,
                      const Json::Value& name,
                      const Json::Value& width,
@@ -58,6 +61,7 @@ class MediaService {
   std::string fileMd5(const std::string& bytes);
   std::string userId2Name(const std::string& userId);
   void reloadFile(const std::string& folder, const std::string& userId);
+  std::filesystem::path validateFolderUnderRootMedia(const std::string& folder);
   Json::Value listStoredFolder(const std::string& folder);
   Json::Value listFile(const std::string& folder,
                      const std::string& userId,

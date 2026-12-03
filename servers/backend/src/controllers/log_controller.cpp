@@ -67,3 +67,16 @@ void LogController::status(
   logger.record(request, response, started);
   callback(response);
 }
+
+void LogController::loggers(
+    const drogon::HttpRequestPtr& request,
+    std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
+  const auto started = std::chrono::steady_clock::now();
+  Json::Value data(Json::arrayValue);
+  for (const char* item : service_log::PAGES) {
+    data.append(item);
+  }
+  const auto response = http::Response::ok(data, service_log::MSG_LOGGERS_OK);
+  logger.record(request, response, started);
+  callback(response);
+}

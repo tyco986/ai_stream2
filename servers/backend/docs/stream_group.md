@@ -15,7 +15,7 @@ All 组固定 `id` = `00000000-0000-4000-8000-000000000001`，`parent_id` 为空
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
 | `GET` | `/backend/streams/groups/tree` | 无 | 根节点 `id`、`name`、`type`、`children` | 组树，子节点含组与直属流 |
-| `GET` | `/backend/streams/groups/map` | 无 | `{组名: id}` | 组名到 id |
+| `GET` | `/backend/streams/groups/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name` |
 | `POST` | `/backend/streams/groups/import` | multipart 字段 `file`（CSV） | 树（同 tree） | 按 CSV 新建组或改父级 |
 | `GET` | `/backend/streams/groups/export` | 无 | multipart 字段 `file`，文件名 `groups.csv` | 导出 CSV |
 | `POST` | `/backend/streams/groups/{parent_group_id}` | `name` | `id`、`name`、`parent_id` | 在父组下新建 |
@@ -35,9 +35,11 @@ All 组固定 `id` = `00000000-0000-4000-8000-000000000001`，`parent_id` 为空
 
 ### GET `/backend/streams/groups/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
 
-出参 `data`：对象，键为组名，值为组 id，按组名排序。`message`：`Loaded group map`。失败 `500`，`Failed to load group map`。
+入参（query）：`columns`。允许列：`name`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded group map`。失败 `500`，`Failed to load group map`。
 
 ### POST `/backend/streams/groups/import`
 

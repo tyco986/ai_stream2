@@ -1,0 +1,7 @@
+.vxe-grid-cell-invalid {
+  background-color: hsl(var(--destructive) / 15%);
+}
+
+.vxe-grid-cell-duplicate {
+  background-color: hsl(var(--warning) / 15%);
+}

@@ -3,6 +3,7 @@ import {
   LOG_DISABLE_PATH,
   LOG_ENABLE_PATH,
   LOG_LIST_PATH,
+  LOG_LOGGERS_PATH,
   LOG_STATUS_PATH,
 } from '#/constants/log_const';
 
@@ -30,3 +31,5 @@ export const enableLogs = () => backend.post<LogStatus>(LOG_ENABLE_PATH);
 export const disableLogs = () => backend.post<LogStatus>(LOG_DISABLE_PATH);
 
 export const statusLogs = () => backend.get<LogStatus>(LOG_STATUS_PATH);
+
+export const getLoggers = () => backend.get<string[]>(LOG_LOGGERS_PATH);

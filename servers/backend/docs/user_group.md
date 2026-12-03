@@ -15,7 +15,7 @@ admin 组固定 `id` = `00000000-0000-4000-8000-000000000003`。不可改、不�
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
 | `GET` | `/backend/users/groups` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
-| `GET` | `/backend/users/groups/map` | 无 | `{组名: id}` | 组名到 id |
+| `GET` | `/backend/users/groups/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name` |
 | `POST` | `/backend/users/groups` | `name` 与七个 `*_crud` | 组对象 | 新建组 |
 | `GET` | `/backend/users/groups/{group_id}` | path：`group_id` | 组对象 | 详情 |
 | `PATCH` | `/backend/users/groups/{group_id}` | `name` 与七个 `*_crud` | 组对象 | 全量更新 |
@@ -36,9 +36,11 @@ CRUD 键：`stream_crud`、`model_crud`、`preview_crud`、`pipeline_crud`、`me
 
 ### GET `/backend/users/groups/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
 
-出参 `data`：键为组名，值为 id，按组名排序。`message`：`Loaded user group map`。失败 `500`，`Failed to load user group map`。
+入参（query）：`columns`。允许列：`name`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded user group map`。失败 `500`，`Failed to load user group map`。
 
 ### POST `/backend/users/groups`
 

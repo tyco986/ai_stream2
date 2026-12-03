@@ -1,7 +1,9 @@
 #include "controllers/user_controller.hpp"
 
+#include "constants/user_const.hpp"
 #include "db/database.hpp"
 #include "logger/base_logger.hpp"
+#include "controllers/utils/map_query_parser.hpp"
 #include "response/response.hpp"
 
 #include <exception>
@@ -54,11 +56,16 @@ void UserController::map(
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
   const auto started = std::chrono::steady_clock::now();
   try {
-    const auto response = http::Response::ok(service.map(), user::MSG_USER_MAP_OK);
+    const auto columns =
+        map_query_parser::columns(request->getParameter(user::QUERY_COLUMNS), user::USER_MAP_COLUMNS);
+    const auto response = http::Response::ok(service.map(columns), user::MSG_USER_MAP_OK);
     logger.record(request, response, started);
     callback(response);
   } catch (const std::exception& error) {
-    const auto response = http::Response::error(drogon::k500InternalServerError, user::MSG_USER_MAP_ERROR);
+    const bool rejected = std::string(error.what()) == map_query_parser::ERR_COLUMNS;
+    const auto response = http::Response::error(
+        rejected ? drogon::k400BadRequest : drogon::k500InternalServerError,
+        rejected ? map_query_parser::ERR_COLUMNS : user::MSG_USER_MAP_ERROR);
     logger.record(request, response, started, error.what());
     callback(response);
   }

@@ -4,7 +4,7 @@
 
 #include "constants/pipeline_analyzer_const.hpp"
 #include "constants/pipeline_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 #include <stdexcept>
 

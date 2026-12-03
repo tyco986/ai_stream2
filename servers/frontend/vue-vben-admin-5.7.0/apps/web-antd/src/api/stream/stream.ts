@@ -3,6 +3,7 @@ import { STREAM_CREATE_PROBE_PATH } from '#/constants/stream_create_const';
 import {
   STREAM_BATCH_PATHS,
   STREAM_LIST_PATH,
+  STREAM_MAP_PATH,
   STREAM_PATH,
   STREAM_PROBE_PATH,
 } from '#/constants/stream_const';
@@ -56,8 +57,15 @@ export interface StreamListQuery {
   stream_id?: string;
 }
 
+export type StreamMap = Record<string, Record<string, string>>;
+
 export const listStreams = (params: StreamListQuery) =>
   backend.get<StreamList>(STREAM_LIST_PATH, { params });
+
+export const listStreamsMap = (columns?: string) =>
+  backend.get<StreamMap>(STREAM_MAP_PATH, {
+    params: columns ? { columns } : undefined,
+  });
 
 export const createStreams = (items: StreamWrite[]) =>
   backend.post(STREAM_BATCH_PATHS.create, { items });

@@ -10,26 +10,7 @@ export const LOG_DISABLE_PATH = '/backend/logs/disable';
 
 export const LOG_STATUS_PATH = '/backend/logs/status';
 
-export const LOG_PAGES = [
-  'stream',
-  'stream_group',
-  'model',
-  'pipeline',
-  'pipeline_gie',
-  'pipeline_analyzer',
-  'device',
-  'preview',
-  'user_group',
-  'user',
-  'event',
-  'notice',
-  'media',
-  'proxy',
-  'log',
-  'redis',
-] as const;
-
-export const LOG_DEFAULT_PAGE = LOG_PAGES[0];
+export const LOG_LOGGERS_PATH = '/backend/logs/loggers';
 
 export const LOG_REDIS_PAGE = 'redis';
 
@@ -119,4 +100,5 @@ export const LOG_TOOLBAR_ACTIONS = [
   { key: 'disable' },
   { key: 'remove' },
   { key: 'removeAll' },
+  { key: 'refresh' },
 ] as const;

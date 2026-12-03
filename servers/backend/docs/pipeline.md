@@ -15,7 +15,7 @@ JSON 成功外壳：`{success, message, data}`。
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
 | `GET` | `/backend/pipelines` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
-| `GET` | `/backend/pipelines/map` | 无 | `{管道名: id}` | 名称到 id |
+| `GET` | `/backend/pipelines/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name` |
 | `POST` | `/backend/pipelines` | `name`、`type`、`input` | 管道对象 | 生成配置并入库，状态 `stopped` |
 | `GET` | `/backend/pipelines/{pipeline_id}` | path：`pipeline_id` | 管道对象 | 详情 |
 | `PATCH` | `/backend/pipelines/{pipeline_id}` | `name`、`type`、`input` | 管道对象 | 改名称、类型和 `input` |
@@ -42,9 +42,11 @@ JSON 成功外壳：`{success, message, data}`。
 
 ### GET `/backend/pipelines/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
 
-出参 `data`：键为管道名，值为 id。`message`：`Loaded pipeline map`。失败 `500`，`Failed to load pipeline map`。
+入参（query）：`columns`。允许列：`name`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded pipeline map`。失败 `500`，`Failed to load pipeline map`。
 
 ### POST `/backend/pipelines`
 

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { StreamMap } from '#/api/stream/stream';
 import type { StreamCreateRow } from './stream_create';
 import type { StreamPageApi } from './stream_page';
 
@@ -11,13 +12,14 @@ import { useElementSize, useWindowSize } from '@vueuse/core';
 import { Button, Input, Select } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { createStreams, probeRtsp } from '#/api/stream/stream';
+import { createStreams, listStreamsMap, probeRtsp } from '#/api/stream/stream';
 import {
   STREAM_CREATE_MODAL_PLACEMENT,
   STREAM_CREATE_MODAL_WIDTH,
   STREAM_CREATE_OPS,
   STREAM_CREATE_TOOLBAR_ACTIONS,
 } from '#/constants/stream_create_const';
+import { STREAM_MAP_COLUMNS } from '#/constants/stream_const';
 import { $t } from '#/locales';
 import { applyModalPlacement, clearModalPlacement } from '#/utils/modalPlacement/modalPlacement';
 import { applyModalSize, clearModalSize, modalSize } from '#/utils/modalPlacement/modalSize';
@@ -44,6 +46,7 @@ const STREAM_CREATE_MODAL_CLASS =
 
 const STREAM_CREATE_DROPDOWN_Z_INDEX = 3000;
 
+const taken = ref<StreamMap>({ name: {}, url: {} });
 const opened = ref(false);
 const wrapRef = ref<HTMLElement>();
 const { height: windowHeight, width: windowWidth } = useWindowSize();
@@ -151,7 +154,7 @@ const probeRow = (index: number) => {
 };
 
 const confirmCreate = async () => {
-  const valid = markStreamRequiredInvalid(rows.value);
+  const valid = markStreamRequiredInvalid(rows.value, taken.value.name, taken.value.url);
   await (valid
     ? createStreams(rows.value.map((row) => streamCreateItem(row)))
     : gridApi.grid.updateData());
@@ -183,7 +186,12 @@ const [Modal, modalApi] = useVbenModal({
     rows.value = [];
     probing.value = new Set();
     selectedCount.value = 0;
+    taken.value = { name: {}, url: {} };
     syncConfirm();
+    isOpen &&
+      listStreamsMap(STREAM_MAP_COLUMNS).then((data) => {
+        taken.value = data;
+      });
     isOpen ? syncModalFrame() : clearModalFrame();
   },
   title: $t('stream.create'),

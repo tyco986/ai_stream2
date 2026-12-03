@@ -4,6 +4,7 @@
 #include <json/json.h>
 
 #include <string>
+#include <vector>
 
 class UserService {
  public:
@@ -12,7 +13,7 @@ class UserService {
   Json::Value me(const std::string& token);
   Json::Value list(const std::string& search, int page, long pageSize);
   Json::Value get(const std::string& userId);
-  Json::Value map();
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value create(const Json::Value& username,
                      const Json::Value& passwd,
                      const Json::Value& active,

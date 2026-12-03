@@ -1,0 +1,30 @@
+{
+  "name": "Name",
+  "width": "Width",
+  "height": "Height",
+  "fps": "FPS",
+  "duration": "Duration",
+  "size": "Size",
+  "updatedAt": "Updated At",
+  "ops": "Operations",
+  "folder": "Folder",
+  "date": "Date",
+  "all": "All",
+  "upload": "Upload",
+  "remove": "Remove",
+  "download": "Download",
+  "removeFolder": "Remove Folder",
+  "downloadFolder": "Download Folder",
+  "preview": "Preview",
+  "previous": "Previous",
+  "next": "Next",
+  "publish": "Publish",
+  "cancel": "Cancel",
+  "removeFolders": "Remove {n} folders",
+  "downloadFolders": "Download {n} folders",
+  "tab": {
+    "pipeline": "Pipeline",
+    "recording": "Recording",
+    "upload": "Upload"
+  }
+}

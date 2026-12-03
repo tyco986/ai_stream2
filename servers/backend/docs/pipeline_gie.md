@@ -14,7 +14,7 @@ GIE 对象键：`id`、`name`、`model_id`、`model_name`、`class_attrs`、`int
 |------|------|--------|------------------|------|
 | `GET` | `/backend/pipeline/gie` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
 | `GET` | `/backend/pipeline/gie/models` | 无 | `{模型名: {id, status}}` | 可选模型 |
-| `GET` | `/backend/pipeline/gie/map` | 无 | `{GIE 名: id}` | 名称到 id |
+| `GET` | `/backend/pipeline/gie/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name` |
 | `POST` | `/backend/pipeline/gie` | `model_id`、`name`、`class_attrs`、`interval` | GIE 对象 | 新建 |
 | `GET` | `/backend/pipeline/gie/{gie_id}` | path：`gie_id` | GIE 对象 | 详情 |
 | `PUT` | `/backend/pipeline/gie/{gie_id}` | `model_id`、`name`、`class_attrs`、`interval` | GIE 对象 | 全量更新 |
@@ -39,9 +39,11 @@ GIE 对象键：`id`、`name`、`model_id`、`model_name`、`class_attrs`、`int
 
 ### GET `/backend/pipeline/gie/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
 
-出参 `data`：键为 GIE 名，值为 id。`message`：`Loaded gie map`。失败 `500`，`Failed to load gie map`。
+入参（query）：`columns`。允许列：`name`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded gie map`。失败 `500`，`Failed to load gie map`。
 
 ### POST `/backend/pipeline/gie`
 

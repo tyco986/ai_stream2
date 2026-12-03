@@ -70,6 +70,9 @@ inline const std::map<std::string, int> LAYOUT_SLOT_COUNT = {
     {"4x4", 16},
 };
 
+inline const char* QUERY_COLUMNS = "columns";
+inline const std::vector<const char*> MAP_COLUMNS{KEY_NAME};
+
 inline const char* SQL_COLUMNS =
     "id::text AS id, user_id::text AS user_id, name, layout, mode, slots::text AS slots, active";
 

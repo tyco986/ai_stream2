@@ -14,5 +14,6 @@
   "enable": "Enable",
   "disable": "Disable",
   "remove": "Remove",
-  "removeAll": "Remove All"
+  "removeAll": "Remove All",
+  "refresh": "Refresh"
 }

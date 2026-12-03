@@ -3,7 +3,7 @@
 #include "error_tracer/sql.hpp"
 
 #include "constants/media_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 #include <MediaInfoDLL/MediaInfoDLL.h>
 #include <openssl/evp.h>
@@ -69,8 +69,9 @@ Json::Value MediaService::listUploadFile(int page,
                                      long pageSize,
                                      const std::string& userId,
                                      const std::string& type,
-                                     const std::string& search) {
-  const Json::Value data = listFile(media::UPLOAD_DIR, userId, "", type, page, pageSize, search, "");
+                                     const std::string& search,
+                                     const std::string& date) {
+  const Json::Value data = listFile(media::UPLOAD_DIR, userId, "", type, page, pageSize, search, date);
   return data;
 }
 
@@ -78,8 +79,9 @@ Json::Value MediaService::listPipelineFile(int page,
                                        long pageSize,
                                        const std::string& type,
                                        const std::string& search,
-                                       const std::string& folder) {
-  const Json::Value data = listFile(media::PIPELINE_DIR, "", folder, type, page, pageSize, search, "");
+                                       const std::string& folder,
+                                       const std::string& date) {
+  const Json::Value data = listFile(media::PIPELINE_DIR, "", folder, type, page, pageSize, search, date);
   return data;
 }
 
@@ -329,7 +331,8 @@ Json::Value MediaService::listFile(const std::string& folder,
   const std::string match = Searcher::clause(media::SEARCH_COLUMNS, 5);
   const std::string from = "FROM media WHERE (($2 = '' AND (folder = $1 OR folder LIKE $1 || '/%')) OR ($2 <> '' AND folder = $2)) "
       "AND (user_id::text = $3 OR $3 = '') AND (type = $4 OR $4 = '') AND " + match +
-      " AND ($6 = '' OR to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') = $6) ";
+      " AND ($6 = '' OR to_char(" + std::string(media::DATE_FILTER_COLUMN) +
+      " AT TIME ZONE 'UTC', 'YYYY-MM-DD') = $6) ";
   const auto counted = Sql::sync({}, dbClient, "SELECT count(*) AS total " + from, prefix, folderPath, userId, type, search, date);
   const auto rows = Sql::sync({}, dbClient,
       std::string("SELECT ") + SELECT_MEDIA + from + "ORDER BY created_at DESC LIMIT $7 OFFSET $8",
@@ -475,7 +478,7 @@ Json::Value MediaService::removeFile(const std::string& mediaId) {
   return data;
 }
 
-Json::Value MediaService::removeFolder(const std::string& folder) {
+std::filesystem::path MediaService::validateFolderUnderRootMedia(const std::string& folder) {
   const std::filesystem::path path = std::filesystem::path(folder).lexically_normal();
   const std::filesystem::path base = std::filesystem::path(root).lexically_normal();
   const std::string relative = path.lexically_relative(base).string();
@@ -483,6 +486,11 @@ Json::Value MediaService::removeFolder(const std::string& folder) {
   if (!inside) {
     throw std::runtime_error(media::ERR_NOT_FOUND);
   }
+  return path;
+}
+
+Json::Value MediaService::removeFolder(const std::string& folder) {
+  const std::filesystem::path path = validateFolderUnderRootMedia(folder);
   const auto rows = Sql::sync({}, dbClient,
       std::string("DELETE FROM media WHERE folder = $1 OR folder LIKE $1 || '/%' RETURNING ") + SELECT_MEDIA,
       path.string());
@@ -492,6 +500,26 @@ Json::Value MediaService::removeFolder(const std::string& folder) {
     items.append(formatResult(mediaRow(row)));
   }
   return items;
+}
+
+std::vector<std::pair<std::string, std::filesystem::path>> MediaService::downloadFolder(const std::string& folder) {
+  const std::filesystem::path path = validateFolderUnderRootMedia(folder);
+  const std::filesystem::path base = std::filesystem::path(root).lexically_normal();
+  const auto rows = Sql::sync({}, dbClient,
+      std::string("SELECT ") + SELECT_MEDIA + "FROM media WHERE folder = $1 OR folder LIKE $1 || '/%' ORDER BY folder, name",
+      path.string());
+  std::vector<std::pair<std::string, std::filesystem::path>> files;
+  for (const auto& row : rows) {
+    const Json::Value data = mediaRow(row);
+    const std::filesystem::path file = std::filesystem::path(data[media::KEY_FOLDER].asString()) /
+        std::filesystem::path(data[media::KEY_NAME].asString()).filename();
+    const bool present = std::filesystem::is_regular_file(file);
+    if (!present) {
+      throw std::runtime_error(media::ERR_NOT_FOUND);
+    }
+    files.emplace_back(file.lexically_relative(base).generic_string(), file);
+  }
+  return files;
 }
 
 Json::Value MediaService::remove(const std::string& mediaId) {

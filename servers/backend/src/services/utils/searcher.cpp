@@ -1,4 +1,4 @@
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 std::string Searcher::clause(const std::vector<const char*>& columns, int parameter) {
   const std::string holder = "$" + std::to_string(parameter);

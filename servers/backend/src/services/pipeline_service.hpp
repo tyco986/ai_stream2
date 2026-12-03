@@ -13,7 +13,7 @@ class PipelineService {
  public:
   explicit PipelineService(drogon::orm::DbClientPtr dbClient);
   Json::Value list(const std::string& search, int page, long pageSize);
-  Json::Value map();
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value get(const std::string& pipelineId);
   bool queryDate(const std::string& date);
   bool queryPad(const std::string& pad);

@@ -39,7 +39,7 @@ class ModelService {
                      const Json::Value& maxDet,
                      const Json::Value& conf,
                      const Json::Value& iou);
-  Json::Value map();
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value types();
   BuildStart buildStart(const std::string& modelId);
   ExportResponse buildParse(const std::string& contentType, const std::string& body);

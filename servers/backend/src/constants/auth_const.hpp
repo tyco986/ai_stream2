@@ -38,6 +38,7 @@ struct CrudGate {
 inline const std::map<std::pair<drogon::HttpMethod, std::string>, CrudGate> CRUD = {
     // stream
     {{drogon::Get, stream::PATH_LIST}, {user::KEY_STREAM_CRUD, CRUD_READ}},
+    {{drogon::Get, stream::PATH_MAP}, {user::KEY_STREAM_CRUD, CRUD_READ}},
     {{drogon::Post, stream::PATH_LIST}, {user::KEY_STREAM_CRUD, CRUD_CREATE}},
     {{drogon::Post, stream::PATH_IMPORT}, {user::KEY_STREAM_CRUD, CRUD_CREATE}},
     {{drogon::Get, stream::PATH_EXPORT}, {user::KEY_STREAM_CRUD, CRUD_READ}},
@@ -160,6 +161,7 @@ inline const std::map<std::pair<drogon::HttpMethod, std::string>, CrudGate> CRUD
     {{drogon::Post, service_log::PATH_ENABLE}, {user::KEY_EVENT_CRUD, CRUD_UPDATE}},
     {{drogon::Post, service_log::PATH_DISABLE}, {user::KEY_EVENT_CRUD, CRUD_UPDATE}},
     {{drogon::Get, service_log::PATH_STATUS}, {user::KEY_EVENT_CRUD, CRUD_READ}},
+    {{drogon::Get, service_log::PATH_LOGGERS}, {user::KEY_EVENT_CRUD, CRUD_READ}},
     // media
     {{drogon::Get, media::PATH_UPLOAD_FILE}, {user::KEY_MEDIA_CRUD, CRUD_READ}},
     {{drogon::Get, media::PATH_PIPELINE_FILE}, {user::KEY_MEDIA_CRUD, CRUD_READ}},
@@ -175,6 +177,11 @@ inline const std::map<std::pair<drogon::HttpMethod, std::string>, CrudGate> CRUD
     {{drogon::Post, media::PATH_BATCH_REMOVE}, {user::KEY_MEDIA_CRUD, CRUD_DELETE}},
     {{drogon::Post, media::PATH_BATCH_REMOVE_FOLDER}, {user::KEY_MEDIA_CRUD, CRUD_DELETE}},
     {{drogon::Post, media::PATH_BATCH_DOWNLOAD}, {user::KEY_MEDIA_CRUD, CRUD_READ}},
+    {{drogon::Post, media::PATH_BATCH_DOWNLOAD_FOLDER}, {user::KEY_MEDIA_CRUD, CRUD_READ}},
+    {{drogon::Get, media::PATH_HISTORY}, {user::KEY_MEDIA_CRUD, CRUD_READ}},
+    {{drogon::Delete, media::PATH_HISTORY}, {user::KEY_MEDIA_CRUD, CRUD_DELETE}},
+    {{drogon::Post, media::PATH_HISTORY_AUTO_REMOVE_ENABLE}, {user::KEY_MEDIA_CRUD, CRUD_UPDATE}},
+    {{drogon::Post, media::PATH_HISTORY_AUTO_REMOVE_DISABLE}, {user::KEY_MEDIA_CRUD, CRUD_UPDATE}},
     {{drogon::Get, media::PATH_PUBLISH_LIST}, {user::KEY_MEDIA_CRUD, CRUD_READ}},
     {{drogon::Post, media::PATH_PUBLISH}, {user::KEY_MEDIA_CRUD, CRUD_CREATE}},
     {{drogon::Delete, media::PATH_PUBLISH}, {user::KEY_MEDIA_CRUD, CRUD_DELETE}},

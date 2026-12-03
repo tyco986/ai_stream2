@@ -4,7 +4,7 @@
 
 #include "constants/preview_const.hpp"
 #include "constants/user_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 #include <stdexcept>
 #include <utility>
@@ -104,11 +104,17 @@ Json::Value UserService::get(const std::string& userId) {
   return data;
 }
 
-Json::Value UserService::map() {
-  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, username FROM \"user\" ORDER BY username");
+Json::Value UserService::map(const std::vector<std::string>& columns) {
+  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, username FROM \"user\"");
   Json::Value data(Json::objectValue);
+  for (const auto& column : columns) {
+    data[column] = Json::Value(Json::objectValue);
+  }
   for (const auto& row : rows) {
-    data[row["username"].as<std::string>()] = row["id"].as<std::string>();
+    const auto id = row["id"].as<std::string>();
+    for (const auto& column : columns) {
+      data[column][row[column].as<std::string>()] = id;
+    }
   }
   return data;
 }

@@ -3,6 +3,7 @@
 #include "constants/stream_const.hpp"
 #include "db/database.hpp"
 #include "ffmpeg/ffmpeg.hpp"
+#include "controllers/utils/map_query_parser.hpp"
 #include "mediamtx/mediamtx.hpp"
 #include "response/response.hpp"
 #include "logger/base_logger.hpp"
@@ -11,6 +12,7 @@
 
 #include <chrono>
 #include <exception>
+#include <string>
 
 StreamController::StreamController() : service(Database::client()) {}
 
@@ -34,6 +36,25 @@ void StreamController::list(
     callback(response);
   } catch (const std::exception& error) {
     const auto response = http::Response::error(drogon::k500InternalServerError, stream::MSG_LIST_ERROR);
+    logger.record(request, response, started, error.what());
+    callback(response);
+  }
+}
+
+void StreamController::map(
+    const drogon::HttpRequestPtr& request,
+    std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
+  const auto started = std::chrono::steady_clock::now();
+  try {
+    const auto columns = map_query_parser::columns(request->getParameter(stream::QUERY_COLUMNS), stream::MAP_COLUMNS);
+    const auto response = http::Response::ok(service.map(columns), stream::MSG_MAP_OK);
+    logger.record(request, response, started);
+    callback(response);
+  } catch (const std::exception& error) {
+    const bool rejected = std::string(error.what()) == map_query_parser::ERR_COLUMNS;
+    const auto response = http::Response::error(
+        rejected ? drogon::k400BadRequest : drogon::k500InternalServerError,
+        rejected ? map_query_parser::ERR_COLUMNS : stream::MSG_MAP_ERROR);
     logger.record(request, response, started, error.what());
     callback(response);
   }

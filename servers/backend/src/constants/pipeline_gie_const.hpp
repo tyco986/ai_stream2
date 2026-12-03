@@ -2,6 +2,8 @@
 
 #include <json/json.h>
 
+#include <vector>
+
 namespace pipeline_gie {
 
 inline const char* KEY_ID = "id";
@@ -59,6 +61,8 @@ inline const char* KEY_PAGE_SIZE = "page_size";
 inline const char* QUERY_SEARCH = "search";
 inline const char* QUERY_PAGE = "page";
 inline const char* QUERY_PAGE_SIZE = "page_size";
+inline const char* QUERY_COLUMNS = "columns";
+inline const std::vector<const char*> MAP_COLUMNS{KEY_NAME};
 inline const int DEFAULT_PAGE = 1;
 inline const int DEFAULT_PAGE_SIZE = 20;
 inline const char* MSG_LIST_OK = "pipeline_gie_list_ok";

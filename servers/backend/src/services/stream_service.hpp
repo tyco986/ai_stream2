@@ -4,6 +4,7 @@
 #include <json/json.h>
 
 #include <string>
+#include <vector>
 
 class StreamService {
  public:
@@ -13,6 +14,7 @@ class StreamService {
                    const std::string& search,
                    int page,
                    long pageSize);
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value create(const Json::Value& name,
                      const Json::Value& groupId,
                      const Json::Value& url,

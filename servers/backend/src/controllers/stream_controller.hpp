@@ -14,6 +14,7 @@ class StreamController : public drogon::HttpController<StreamController> {
 
   METHOD_LIST_BEGIN
   ADD_METHOD_TO(StreamController::list, stream::PATH_LIST, drogon::Get, "AuthFilter");
+  ADD_METHOD_TO(StreamController::map, stream::PATH_MAP, drogon::Get, "AuthFilter");
   ADD_METHOD_TO(StreamController::create, stream::PATH_LIST, drogon::Post, "AuthFilter");
   ADD_METHOD_TO(StreamController::importCSV, stream::PATH_IMPORT, drogon::Post, "AuthFilter");
   ADD_METHOD_TO(StreamController::exportCSV, stream::PATH_EXPORT, drogon::Get, "AuthFilter");
@@ -25,6 +26,8 @@ class StreamController : public drogon::HttpController<StreamController> {
 
   void list(const drogon::HttpRequestPtr& request,
             std::function<void(const drogon::HttpResponsePtr&)>&& callback);
+  void map(const drogon::HttpRequestPtr& request,
+           std::function<void(const drogon::HttpResponsePtr&)>&& callback);
   drogon::Task<drogon::HttpResponsePtr> create(drogon::HttpRequestPtr request);
   void importCSV(const drogon::HttpRequestPtr& request,
               std::function<void(const drogon::HttpResponsePtr&)>&& callback);

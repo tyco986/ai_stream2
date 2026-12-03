@@ -4,7 +4,7 @@
 
 #include "constants/pipeline_const.hpp"
 #include "constants/pipeline_gie_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 #include <stdexcept>
 
@@ -22,11 +22,17 @@ Json::Value PipelineGieService::getModel() {
   return data;
 }
 
-Json::Value PipelineGieService::map() {
-  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, name FROM pipeline_gie ORDER BY name");
+Json::Value PipelineGieService::map(const std::vector<std::string>& columns) {
+  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, name FROM pipeline_gie");
   Json::Value data(Json::objectValue);
+  for (const auto& column : columns) {
+    data[column] = Json::Value(Json::objectValue);
+  }
   for (const auto& row : rows) {
-    data[row["name"].as<std::string>()] = row["id"].as<std::string>();
+    const auto id = row["id"].as<std::string>();
+    for (const auto& column : columns) {
+      data[column][row[column].as<std::string>()] = id;
+    }
   }
   return data;
 }

@@ -1,0 +1,30 @@
+{
+  "name": "名称",
+  "width": "宽度",
+  "height": "高度",
+  "fps": "帧率",
+  "duration": "时长",
+  "size": "大小",
+  "updatedAt": "更新时间",
+  "ops": "操作",
+  "folder": "目录",
+  "date": "日期",
+  "all": "全部",
+  "upload": "上传",
+  "remove": "删除",
+  "download": "下载",
+  "removeFolder": "删除目录",
+  "downloadFolder": "下载目录",
+  "preview": "预览",
+  "previous": "上一项",
+  "next": "下一项",
+  "publish": "发布",
+  "cancel": "取消",
+  "removeFolders": "删除 {n} 个目录",
+  "downloadFolders": "下载 {n} 个目录",
+  "tab": {
+    "pipeline": "Pipeline",
+    "recording": "Recording",
+    "upload": "Upload"
+  }
+}

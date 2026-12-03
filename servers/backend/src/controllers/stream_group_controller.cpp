@@ -3,12 +3,14 @@
 #include "constants/stream_group_const.hpp"
 #include "db/database.hpp"
 #include "logger/base_logger.hpp"
+#include "controllers/utils/map_query_parser.hpp"
 #include "response/response.hpp"
 
 #include <drogon/MultiPart.h>
 
 #include <chrono>
 #include <exception>
+#include <string>
 #include <vector>
 
 StreamGroupController::StreamGroupController() : service(Database::client()) {}
@@ -194,11 +196,16 @@ void StreamGroupController::map(
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
   const auto started = std::chrono::steady_clock::now();
   try {
-    const auto response = http::Response::ok(service.map(), stream_group::MSG_MAP_OK);
+    const auto columns =
+        map_query_parser::columns(request->getParameter(stream_group::QUERY_COLUMNS), stream_group::MAP_COLUMNS);
+    const auto response = http::Response::ok(service.map(columns), stream_group::MSG_MAP_OK);
     logger.record(request, response, started);
     callback(response);
   } catch (const std::exception& error) {
-    const auto response = http::Response::error(drogon::k500InternalServerError, stream_group::MSG_MAP_ERROR);
+    const bool rejected = std::string(error.what()) == map_query_parser::ERR_COLUMNS;
+    const auto response = http::Response::error(
+        rejected ? drogon::k400BadRequest : drogon::k500InternalServerError,
+        rejected ? map_query_parser::ERR_COLUMNS : stream_group::MSG_MAP_ERROR);
     logger.record(request, response, started, error.what());
     callback(response);
   }

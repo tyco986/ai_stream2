@@ -13,7 +13,7 @@
 
 #include "constants/stream_const.hpp"
 #include "constants/stream_group_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 StreamService::StreamService(drogon::orm::DbClientPtr dbClient) {
   this->dbClient = std::move(dbClient);
@@ -79,6 +79,21 @@ Json::Value StreamService::list(const std::string& groupId,
   data[stream::KEY_TOTAL] = counted[0]["total"].as<long>();
   data[stream::KEY_PAGE] = page;
   data[stream::KEY_PAGE_SIZE] = pageSize;
+  return data;
+}
+
+Json::Value StreamService::map(const std::vector<std::string>& columns) {
+  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, name, url FROM stream");
+  Json::Value data(Json::objectValue);
+  for (const auto& column : columns) {
+    data[column] = Json::Value(Json::objectValue);
+  }
+  for (const auto& row : rows) {
+    const auto id = row["id"].as<std::string>();
+    for (const auto& column : columns) {
+      data[column][row[column].as<std::string>()] = id;
+    }
+  }
   return data;
 }
 

@@ -3,6 +3,7 @@
 #include "constants/pipeline_const.hpp"
 #include "constants/proxy_const.hpp"
 #include "db/database.hpp"
+#include "controllers/utils/map_query_parser.hpp"
 #include "redis/redis.hpp"
 #include "logger/base_logger.hpp"
 #include "logger/step_span.hpp"
@@ -47,11 +48,16 @@ void PipelineController::map(
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
   const auto started = std::chrono::steady_clock::now();
   try {
-    const auto response = http::Response::ok(service.map(), pipeline::MSG_MAP_OK);
+    const auto columns =
+        map_query_parser::columns(request->getParameter(pipeline::QUERY_COLUMNS), pipeline::MAP_COLUMNS);
+    const auto response = http::Response::ok(service.map(columns), pipeline::MSG_MAP_OK);
     logger.record(request, response, started);
     callback(response);
   } catch (const std::exception& error) {
-    const auto response = http::Response::error(drogon::k500InternalServerError, pipeline::MSG_MAP_ERROR);
+    const bool rejected = std::string(error.what()) == map_query_parser::ERR_COLUMNS;
+    const auto response = http::Response::error(
+        rejected ? drogon::k400BadRequest : drogon::k500InternalServerError,
+        rejected ? map_query_parser::ERR_COLUMNS : pipeline::MSG_MAP_ERROR);
     logger.record(request, response, started, error.what());
     callback(response);
   }

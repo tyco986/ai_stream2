@@ -13,6 +13,7 @@ JSON 成功外壳：`{success, message, data}`。`export` 例外，直接返回 
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
 | `GET` | `/backend/streams` | query：`group_id`、`stream_id`、`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
+| `GET` | `/backend/streams/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name`、`url` |
 | `POST` | `/backend/streams` | `name`、`group_id`、`url`、`mount`、`record`、`status`、`width`、`height`、`fps`、`probed_at` | 流对象 | 新建；`mount` 为真时挂 MediaMTX |
 | `GET` | `/backend/streams/{stream_id}` | path：`stream_id` | 流对象 | 详情 |
 | `PATCH` | `/backend/streams/{stream_id}` | 同新建（均可省略） | 流对象 | 更新；按 `mount` / 改名 / `url` / `record` 挂或卸 MediaMTX |
@@ -37,6 +38,14 @@ JSON 成功外壳：`{success, message, data}`。`export` 例外，直接返回 
 入参（query）：`group_id`、`stream_id`、`search`、`page`、`page_size`。
 
 出参 `data`：`items`（流对象数组）、`total`、`page`、`page_size`。`message`：`Loaded streams`。
+
+### GET `/backend/streams/map`
+
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
+
+入参（query）：`columns`。允许列：`name`、`url`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded stream map`。失败 `500`，`Failed to load stream map`。
 
 ### POST `/backend/streams`
 

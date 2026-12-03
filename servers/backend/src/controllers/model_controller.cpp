@@ -1,7 +1,9 @@
 #include "controllers/model_controller.hpp"
 
+#include "constants/model_const.hpp"
 #include "constants/proxy_const.hpp"
 #include "db/database.hpp"
+#include "controllers/utils/map_query_parser.hpp"
 #include "logger/base_logger.hpp"
 #include "logger/step_span.hpp"
 #include "response/response.hpp"
@@ -11,6 +13,7 @@
 
 #include <chrono>
 #include <exception>
+#include <string>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -379,11 +382,15 @@ void ModelController::map(
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
   const auto started = std::chrono::steady_clock::now();
   try {
-    const auto response = http::Response::ok(service.map(), model::MSG_MAP_OK);
+    const auto columns = map_query_parser::columns(request->getParameter(model::QUERY_COLUMNS), model::MAP_COLUMNS);
+    const auto response = http::Response::ok(service.map(columns), model::MSG_MAP_OK);
     logger.record(request, response, started);
     callback(response);
   } catch (const std::exception& error) {
-    const auto response = http::Response::error(drogon::k500InternalServerError, model::MSG_MAP_ERROR);
+    const bool rejected = std::string(error.what()) == map_query_parser::ERR_COLUMNS;
+    const auto response = http::Response::error(
+        rejected ? drogon::k400BadRequest : drogon::k500InternalServerError,
+        rejected ? map_query_parser::ERR_COLUMNS : model::MSG_MAP_ERROR);
     logger.record(request, response, started, error.what());
     callback(response);
   }

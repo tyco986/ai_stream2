@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 namespace stream_group {
 
 // paths
@@ -21,6 +23,8 @@ inline const char* KEY_MOUNT = "mount";
 inline const char* KEY_STATUS = "status";
 inline const char* KEY_RECORD = "record";
 inline const char* KEY_FPS = "fps";
+inline const char* QUERY_COLUMNS = "columns";
+inline const std::vector<const char*> MAP_COLUMNS{KEY_NAME};
 inline const char* KEY_PARENT_ID = "parent_id";
 inline const char* KEY_GROUP_ID = "group_id";
 inline const char* KEY_GROUP_NAME = "group_name";

@@ -47,7 +47,8 @@ add_executable(backend
   src/controllers/media_batch_controller.cpp
   src/proxy/proxy.cpp
   src/response/response.cpp
-  src/searcher/searcher.cpp
+  src/controllers/utils/map_query_parser.cpp
+  src/services/utils/searcher.cpp
   src/mediamtx/mediamtx.cpp
   src/ffmpeg/ffmpeg.cpp
   src/redis/redis.cpp
@@ -64,6 +65,7 @@ add_executable(backend
   src/services/event_hub.cpp
   src/services/notice_service.cpp
   src/services/media_service.cpp
+  src/services/media_history_service.cpp
   src/services/node_service.cpp
   src/logger/base_logger.cpp
   src/logger/stream_logger.cpp

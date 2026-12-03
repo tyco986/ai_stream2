@@ -33,12 +33,18 @@ Json::Value PreviewService::get(const std::string& presetId, const std::string& 
   return data;
 }
 
-Json::Value PreviewService::map(const std::string& userId) {
-  const auto rows = Sql::sync({}, dbClient, 
-      "SELECT id::text AS id, name FROM preview_preset WHERE user_id = $1::uuid ORDER BY name", userId);
+Json::Value PreviewService::map(const std::string& userId, const std::vector<std::string>& columns) {
+  const auto rows = Sql::sync({}, dbClient,
+      "SELECT id::text AS id, name FROM preview_preset WHERE user_id = $1::uuid", userId);
   Json::Value data(Json::objectValue);
+  for (const auto& column : columns) {
+    data[column] = Json::Value(Json::objectValue);
+  }
   for (const auto& row : rows) {
-    data[row["name"].as<std::string>()] = row["id"].as<std::string>();
+    const auto id = row["id"].as<std::string>();
+    for (const auto& column : columns) {
+      data[column][row[column].as<std::string>()] = id;
+    }
   }
   return data;
 }

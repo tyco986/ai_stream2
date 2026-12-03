@@ -23,6 +23,10 @@ export const STREAM_PAGE_SIZE = 20;
 
 export const STREAM_LIST_PATH = '/backend/streams';
 
+export const STREAM_MAP_PATH = '/backend/streams/map';
+
+export const STREAM_MAP_COLUMNS = 'name,url';
+
 export const STREAM_PATH = '/backend/streams/{stream_id}';
 
 export const STREAM_PROBE_PATH = '/backend/streams/{stream_id}/probe';

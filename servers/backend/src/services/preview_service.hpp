@@ -12,7 +12,7 @@ class PreviewService {
   explicit PreviewService(drogon::orm::DbClientPtr dbClient);
   std::string token2UserId(const std::string& token);
   Json::Value get(const std::string& presetId, const std::string& userId);
-  Json::Value map(const std::string& userId);
+  Json::Value map(const std::string& userId, const std::vector<std::string>& columns);
   Json::Value tree();
   Json::Value create(const std::string& userId,
                      const Json::Value& name,

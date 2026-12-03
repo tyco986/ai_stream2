@@ -4,13 +4,14 @@
 #include <json/json.h>
 
 #include <string>
+#include <vector>
 
 class UserGroupService {
  public:
   explicit UserGroupService(drogon::orm::DbClientPtr dbClient);
   Json::Value list(const std::string& search, int page, long pageSize);
   Json::Value get(const std::string& groupId);
-  Json::Value map();
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value create(const Json::Value& name,
                      const Json::Value& streamCrud,
                      const Json::Value& modelCrud,

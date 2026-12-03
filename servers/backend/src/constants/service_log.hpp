@@ -9,11 +9,13 @@ inline const char* PATH_LIST = "/backend/logs";
 inline const char* PATH_ENABLE = "/backend/logs/enable";
 inline const char* PATH_DISABLE = "/backend/logs/disable";
 inline const char* PATH_STATUS = "/backend/logs/status";
+inline const char* PATH_LOGGERS = "/backend/logs/loggers";
 
 // messages
 inline const char* MSG_ENABLE_OK = "log_enable_ok";
 inline const char* MSG_DISABLE_OK = "log_disable_ok";
 inline const char* MSG_STATUS_OK = "log_status_ok";
+inline const char* MSG_LOGGERS_OK = "log_loggers_ok";
 inline const char* MSG_GET_OK = "log_get_ok";
 inline const char* MSG_GET_ERROR = "log_get_error";
 inline const char* MSG_REMOVE_OK = "log_remove_ok";

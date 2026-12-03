@@ -17,7 +17,7 @@ admin 用户固定 `id` = `00000000-0000-4000-8000-000000000004`。不可改 `us
 | `POST` | `/backend/users/login` | `username`、`passwd` | `token`、`id`、`username`、`active`、`group_id`、`group_name`、`last_login` | 登录，签发 token 并写 `last_login` |
 | `GET` | `/backend/users/me` | 请求头 `authorization` | 用户对象，不含 `passwd` | 当前登录用户 |
 | `GET` | `/backend/users` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
-| `GET` | `/backend/users/map` | 无 | `{用户名: id}` | 用户名到 id |
+| `GET` | `/backend/users/map` | query：`columns` | `{列: {值: id}}` | 允许列 `username` |
 | `POST` | `/backend/users` | `username`、`passwd`、`active`、`group_id` | 用户对象 | 新建用户，并建默认预览预设 |
 | `GET` | `/backend/users/{user_id}` | path：`user_id` | 用户对象 | 详情 |
 | `PATCH` | `/backend/users/{user_id}` | `username`、`passwd`、`active`、`group_id` | 用户对象 | 更新 |
@@ -50,9 +50,11 @@ admin 用户固定 `id` = `00000000-0000-4000-8000-000000000004`。不可改 `us
 
 ### GET `/backend/users/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
 
-出参 `data`：键为 username，值为 id，按 username 排序。`message`：`Loaded user map`。失败 `500`，`Failed to load user map`。
+入参（query）：`columns`。允许列：`username`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded user map`。失败 `500`，`Failed to load user map`。
 
 ### POST `/backend/users`
 

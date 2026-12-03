@@ -13,6 +13,7 @@ class LogController : public drogon::HttpController<LogController> {
   ADD_METHOD_TO(LogController::enable, service_log::PATH_ENABLE, drogon::Post, "AuthFilter");
   ADD_METHOD_TO(LogController::disable, service_log::PATH_DISABLE, drogon::Post, "AuthFilter");
   ADD_METHOD_TO(LogController::status, service_log::PATH_STATUS, drogon::Get, "AuthFilter");
+  ADD_METHOD_TO(LogController::loggers, service_log::PATH_LOGGERS, drogon::Get, "AuthFilter");
   METHOD_LIST_END
 
   void get(const drogon::HttpRequestPtr& request,
@@ -25,6 +26,8 @@ class LogController : public drogon::HttpController<LogController> {
                std::function<void(const drogon::HttpResponsePtr&)>&& callback);
   void status(const drogon::HttpRequestPtr& request,
               std::function<void(const drogon::HttpResponsePtr&)>&& callback);
+  void loggers(const drogon::HttpRequestPtr& request,
+               std::function<void(const drogon::HttpResponsePtr&)>&& callback);
 
  private:
   LogLogger logger;

@@ -4,12 +4,13 @@
 #include <json/json.h>
 
 #include <string>
+#include <vector>
 
 class PipelineGieService {
  public:
   explicit PipelineGieService(drogon::orm::DbClientPtr dbClient);
   Json::Value getModel();
-  Json::Value map();
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value list(const std::string& search, int page, long pageSize);
   Json::Value get(const std::string& gieId);
   Json::Value create(const Json::Value& modelId,

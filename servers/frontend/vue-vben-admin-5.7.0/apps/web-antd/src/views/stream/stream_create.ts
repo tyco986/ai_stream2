@@ -15,6 +15,7 @@ import { $t } from '#/locales';
 import { columnWidths } from '#/utils/columnWidth/columnWidth';
 
 import { streamOpLook } from './stream';
+import type { StreamCellIssue } from './stream_required';
 import { streamRequiredCellClassName } from './stream_required';
 
 export interface StreamCreateGroupOption {
@@ -26,7 +27,7 @@ export interface StreamCreateRow {
   fps: null | number;
   group_id: null | string;
   height: null | number;
-  invalid?: { name: boolean; url: boolean };
+  invalid?: { name?: StreamCellIssue; url?: StreamCellIssue };
   name: string;
   probed_at: null | string;
   status: 'offline' | 'online' | null;

@@ -13,12 +13,13 @@ import { columnWidths } from '#/utils/columnWidth/columnWidth';
 import type { StreamRow } from './stream';
 import type { StreamGroupTreeNode } from './stream_group_tree';
 
+import type { StreamCellIssue } from './stream_required';
 import { streamRequiredCellClassName } from './stream_required';
 
 export interface StreamOpsEditRow {
   group_id: string;
   id: string;
-  invalid?: { name: boolean; url: boolean };
+  invalid?: { name?: StreamCellIssue; url?: StreamCellIssue };
   name: string;
   url: string;
 }

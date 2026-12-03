@@ -2,6 +2,8 @@
 
 #include <json/json.h>
 
+#include <vector>
+
 namespace user {
 
 inline const char* PATH_USER_LOGIN = "/backend/users/login";
@@ -19,6 +21,7 @@ inline const char* PATH_CANDIDATES = "/backend/users/groups/{group_id}/candidate
 inline const char* QUERY_SEARCH = "search";
 inline const char* QUERY_PAGE = "page";
 inline const char* QUERY_PAGE_SIZE = "page_size";
+inline const char* QUERY_COLUMNS = "columns";
 inline const int DEFAULT_PAGE = 1;
 inline const int DEFAULT_PAGE_SIZE = 20;
 
@@ -78,6 +81,8 @@ inline const char* KEY_UPDATED_ROWS = "updated_rows";
 inline const char* KEY_FAILED_ROWS = "failed_rows";
 inline const char* KEY_SKIPPED_ROWS = "skipped_rows";
 inline const char* KEY_USERNAME = "username";
+inline const std::vector<const char*> USER_MAP_COLUMNS{KEY_USERNAME};
+inline const std::vector<const char*> MAP_COLUMNS{KEY_NAME};
 inline const char* KEY_PASSWD = "passwd";
 inline const char* KEY_TOKEN = "token";
 inline const char* ERR_LOGIN = "user_err_login";

@@ -8,7 +8,6 @@ import { TOOLTIP_ENTER_DELAY } from '#/constants/global_const';
 import {
   LOG_HTTP_COLUMNS_ALIGN,
   LOG_HTTP_COLUMN_SPECS,
-  LOG_PAGES,
   LOG_REDIS_COLUMNS_ALIGN,
   LOG_REDIS_COLUMN_SPECS,
   LOG_ROW_HEIGHT,
@@ -36,10 +35,8 @@ export const logPageLabel = (page: string) => {
   return label;
 };
 
-export const logTreeData: LogTreeNode[] = LOG_PAGES.map((page) => ({
-  id: page,
-  name: logPageLabel(page),
-}));
+export const logTreeNodes = (pages: string[]): LogTreeNode[] =>
+  pages.map((page) => ({ id: page, name: logPageLabel(page) }));
 
 export const logDateToday = () => {
   const now = new Date();

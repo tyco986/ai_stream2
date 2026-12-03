@@ -1,7 +1,9 @@
 #include "controllers/pipeline_gie_controller.hpp"
 
+#include "constants/pipeline_gie_const.hpp"
 #include "db/database.hpp"
 #include "logger/base_logger.hpp"
+#include "controllers/utils/map_query_parser.hpp"
 #include "response/response.hpp"
 
 #include <exception>
@@ -49,11 +51,16 @@ void PipelineGieController::map(
     std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
   const auto started = std::chrono::steady_clock::now();
   try {
-    const auto response = http::Response::ok(service.map(), pipeline_gie::MSG_MAP_OK);
+    const auto columns =
+        map_query_parser::columns(request->getParameter(pipeline_gie::QUERY_COLUMNS), pipeline_gie::MAP_COLUMNS);
+    const auto response = http::Response::ok(service.map(columns), pipeline_gie::MSG_MAP_OK);
     logger.record(request, response, started);
     callback(response);
   } catch (const std::exception& error) {
-    const auto response = http::Response::error(drogon::k500InternalServerError, pipeline_gie::MSG_MAP_ERROR);
+    const bool rejected = std::string(error.what()) == map_query_parser::ERR_COLUMNS;
+    const auto response = http::Response::error(
+        rejected ? drogon::k400BadRequest : drogon::k500InternalServerError,
+        rejected ? map_query_parser::ERR_COLUMNS : pipeline_gie::MSG_MAP_ERROR);
     logger.record(request, response, started, error.what());
     callback(response);
   }

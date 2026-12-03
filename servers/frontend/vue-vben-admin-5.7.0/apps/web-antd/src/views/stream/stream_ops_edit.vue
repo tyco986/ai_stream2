@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { StreamMap } from '#/api/stream/stream';
 import type { StreamRow } from './stream';
 import type { StreamOpsEditRow } from './stream_ops_edit';
 import type { StreamPageApi } from './stream_page';
@@ -12,7 +13,8 @@ import { useElementSize, useWindowSize } from '@vueuse/core';
 import { Input, Select } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { updateStream } from '#/api/stream/stream';
+import { listStreamsMap, updateStream } from '#/api/stream/stream';
+import { STREAM_MAP_COLUMNS } from '#/constants/stream_const';
 import {
   STREAM_OPS_EDIT_MODAL_PLACEMENT,
   STREAM_OPS_EDIT_MODAL_WIDTH,
@@ -40,6 +42,7 @@ const STREAM_OPS_EDIT_MODAL_CLASS =
 
 const STREAM_OPS_EDIT_DROPDOWN_Z_INDEX = 3000;
 
+const taken = ref<StreamMap>({ name: {}, url: {} });
 const opened = ref(false);
 const wrapRef = ref<HTMLElement>();
 const { height: windowHeight, width: windowWidth } = useWindowSize();
@@ -82,7 +85,7 @@ const updateRow = (
 
 const confirmEdit = async () => {
   const row = (gridApi.grid.getData() as StreamOpsEditRow[])[0];
-  const valid = Boolean(row && markStreamRequiredInvalid([row]));
+  const valid = Boolean(row && markStreamRequiredInvalid([row], taken.value.name, taken.value.url));
   const current = source.value;
   const previousGroupId = current
     ? streamOpsEditGroupId(page.tree.value, current.group_name)
@@ -114,9 +117,14 @@ const [Modal, modalApi] = useVbenModal({
   onOpenChange(isOpen) {
     opened.value = isOpen;
     source.value = modalApi.getData<StreamRow>();
+    taken.value = { name: {}, url: {} };
     gridApi.setGridOptions({
       data: isOpen && source.value ? [streamOpsEditRow(source.value, page.tree.value)] : [],
     });
+    isOpen &&
+      listStreamsMap(STREAM_MAP_COLUMNS).then((data) => {
+        taken.value = data;
+      });
     isOpen ? syncModalFrame() : clearModalFrame();
   },
   title: $t('stream.edit'),

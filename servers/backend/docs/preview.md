@@ -14,7 +14,7 @@ JSON 成功外壳：`{success, message, data}`。
 
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
-| `GET` | `/backend/preview/map` | 无 | `{预设名: id}` | 当前用户的预设名到 id |
+| `GET` | `/backend/preview/map` | query：`columns` | `{列: {值: id}}` | 当前用户；允许列 `name` |
 | `GET` | `/backend/preview/tree` | 无 | 根节点 `id`、`name`、`type`、`children` | 流组树，供选槽 |
 | `GET` | `/backend/preview/active` | 无 | 预设对象 | 当前用户的激活预设 |
 | `GET` | `/backend/preview/{preset_id}` | path：`preset_id` | 预设对象 | 当前用户的一条预设 |
@@ -24,9 +24,11 @@ JSON 成功外壳：`{success, message, data}`。
 
 ### GET `/backend/preview/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。只含当前用户。
 
-出参 `data`：键为预设名，值为 id，只含当前用户，按名排序。`message`：`Loaded preset map`。失败 `500`，`Failed to load preset map`。
+入参（query）：`columns`。允许列：`name`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded preset map`。失败 `500`，`Failed to load preset map`。
 
 ### GET `/backend/preview/tree`
 

@@ -11,7 +11,7 @@ class StreamGroupService {
  public:
   explicit StreamGroupService(drogon::orm::DbClientPtr dbClient);
   Json::Value tree();
-  Json::Value map();
+  Json::Value map(const std::vector<std::string>& columns);
   Json::Value update(const std::string& groupId, const Json::Value& name, const Json::Value& parentId);
   Json::Value remove(const std::string& groupId);
   Json::Value create(const std::string& parentGroupId, const Json::Value& name);

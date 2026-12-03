@@ -4,6 +4,8 @@
 
 #include <json/json.h>
 
+#include <vector>
+
 namespace pipeline {
 
 inline const char* PATH_LIST = "/backend/pipelines";
@@ -241,6 +243,8 @@ inline const char* QUERY_PAGE = "page";
 inline const char* QUERY_PAGE_SIZE = "page_size";
 inline const char* QUERY_DATE = "date";
 inline const char* QUERY_PAD = "pad";
+inline const char* QUERY_COLUMNS = "columns";
+inline const std::vector<const char*> MAP_COLUMNS{KEY_NAME};
 inline const int DEFAULT_PAGE = 1;
 inline const int DEFAULT_PAGE_SIZE = 20;
 

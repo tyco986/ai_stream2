@@ -2,9 +2,11 @@
 
 前缀：`/backend/media`。全部接口经 `AuthFilter`，权限为 `media_crud`。
 
-JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content` 与 `GET /media/{media_id}/download` 成功时直接返回原文件，`POST /media/batch/download` 成功时直接返回 zip，三者都不套这层外壳。
+JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content` 与 `GET /media/{media_id}/download` 成功时直接返回原文件，`POST /media/batch/download` 与 `POST /media/batch/download/folder` 成功时直接返回 zip，四者都不套这层外壳。
 
 批量结果键：`updated_rows`、`failed_rows`、`skipped_rows`、`updated_count`、`failed_count`、`skipped_count`。
+
+批量下载的 zip 落在 `/root/history/backend/media`，只认 `.zip`。自动删除默认关闭，打开后每小时清空该目录下的 zip。
 
 根目录 `/root/media`，其下固定三层：`upload/<用户名>/`、`pipeline/<流水线名>/` 或 `pipeline/<流水线名>-<年月日>-<时分秒>/`、`recording/<流名>/`。只收录图片和视频。图片后缀：`.jpg`、`.jpeg`、`.png`。视频后缀：`.mp4`。比较时后缀转成小写。`type`：`image` | `video`。
 
@@ -18,8 +20,8 @@ JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content`
 
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
-| `GET` | `/backend/media/upload/file` | query：`page`、`page_size`、`user_id`、`type`、`search` | `items`、`total`、`page`、`page_size` | 分页列出上传文件 |
-| `GET` | `/backend/media/pipeline/file` | query：`page`、`page_size`、`folder`、`type`、`search` | 同上 | 分页列出流水线文件 |
+| `GET` | `/backend/media/upload/file` | query：`page`、`page_size`、`user_id`、`type`、`search`、`date` | `items`、`total`、`page`、`page_size` | 分页列出上传文件 |
+| `GET` | `/backend/media/pipeline/file` | query：`page`、`page_size`、`folder`、`type`、`search`、`date` | 同上 | 分页列出流水线文件 |
 | `GET` | `/backend/media/recording/file` | query：`page`、`page_size`、`folder`、`type`、`search`、`date` | 同上 | 分页列出录像文件 |
 | `GET` | `/backend/media/upload/folder` | 无 | `{用户名: user_id}` | 列出 `upload` 下能对上用户的子文件夹 |
 | `GET` | `/backend/media/pipeline/folder` | 无 | `{目录名: 绝对路径}` | 同步后列出 `pipeline` 下已入库目录 |
@@ -32,6 +34,11 @@ JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content`
 | `POST` | `/backend/media/batch/remove` | `ids` | 批量结果 | 删文件并删记录 |
 | `POST` | `/backend/media/batch/remove/folder` | `folders` | 批量结果 | 删目录及其库记录 |
 | `POST` | `/backend/media/batch/download` | `ids` | zip 字节 | 把这些文件打成 zip |
+| `POST` | `/backend/media/batch/download/folder` | `folders` | zip 字节 | 把这些目录下的文件打成 zip |
+| `GET` | `/backend/media/history` | query：`filename` | `{文件名: {}}` | 列出历史 zip |
+| `DELETE` | `/backend/media/history` | query：`filename` | 空对象 | 删除历史 zip |
+| `POST` | `/backend/media/history/auto-remove/enable` | 无 | 空对象 | 每小时清空历史目录 |
+| `POST` | `/backend/media/history/auto-remove/disable` | 无 | 空对象 | 关闭自动清空 |
 | `GET` | `/backend/media/publish` | 无 | `{name: 发布对象}` | 列出 ffmpeg 当前全部 RTSP 发布 |
 | `POST` | `/backend/media/{media_id}/publish` | path：`media_id` | ffmpeg 发布对象 | 把该视频循环发布为 RTSP |
 | `DELETE` | `/backend/media/{media_id}/publish` | path：`media_id` | 删除前的发布对象 | 停止该视频的 RTSP 推流 |
@@ -42,7 +49,7 @@ JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content`
 
 ### GET `/backend/media/recording/file`
 
-`page` 默认 `1`，`page_size` 默认 `20`。`upload` 的 `user_id` 为空时不过滤。`pipeline`、`recording` 的 `folder` 为空时列出该分类下全部文件，有值时按 `media.folder` 精确匹配。`type` 为空时图片和视频都返回。`search` 对 `name`、`type`、`codec`、`folder`、`md5`、`width`、`height`、`duration`、`fps`、`size`、`created_at`、`updated_at` 做不区分大小写的包含匹配。按 `created_at` 降序。`date` 只用于录像列表，格式 `YYYY-MM-DD`，按 `created_at` 的 UTC 日历日相等过滤；为空时不按日期过滤。
+`page` 默认 `1`，`page_size` 默认 `20`。`upload` 的 `user_id` 为空时不过滤。`pipeline`、`recording` 的 `folder` 为空时列出该分类下全部文件，有值时按 `media.folder` 精确匹配。`type` 为空时图片和视频都返回。`search` 对 `name`、`type`、`codec`、`folder`、`md5`、`width`、`height`、`duration`、`fps`、`size`、`created_at`、`updated_at` 做不区分大小写的包含匹配。按 `created_at` 降序。`date` 格式 `YYYY-MM-DD`，按 `created_at` 的 UTC 日历日相等过滤；为空时不按日期过滤。三条列表都认 `date`。
 
 入参（query）：见上表。
 
@@ -108,9 +115,43 @@ multipart。表单字段 `user_id`，文件字段可多个。按用户名建 `/r
 
 ### POST `/backend/media/batch/download`
 
-入参 JSON：`ids`。按 id 取磁盘文件打成 zip，包内用文件名；重名时用 `<media_id>_<文件名>`。下载文件名为 `media-YYYYMMDD-HHMMSS.zip`。
+入参 JSON：`ids`。按 id 取磁盘文件打成 zip，包内用文件名；重名时用 `<media_id>_<文件名>`。下载文件名为 `media-YYYYMMDD-HHMMSS-<唯一值>.zip`。
 
-成功响应为文件本身。任一 id 没有对应文件，或打包失败，`500`，外壳 `message` 为 `media_batch_download_error`。
+成功响应为文件本身（`newFileResponse`）。zip 写在 `/root/history/backend/media`，不在发送后立刻删除。任一 id 没有对应文件，或打包失败，`500`，外壳 `message` 为 `media_batch_download_error`。
+
+### POST `/backend/media/batch/download/folder`
+
+入参 JSON：`folders`，目录绝对路径数组。没有 `folders` 时当作空数组。每个路径必须落在 `/root/media` 之下且不是根目录本身。把 `folder` 等于该路径、或以该路径加 `/` 为前缀的记录对应的磁盘文件打进同一个 zip；包内路径相对 `/root/media`。同一文件出现在多个目录时只收一次。
+
+成功响应为文件本身（`newFileResponse`），附件名为盘上的 zip 文件名（`media-YYYYMMDD-HHMMSS-<唯一值>.zip`）。历史目录同 `POST /batch/download`。任一路径不合法、任一记录没有对应文件，或打包失败，`500`，外壳 `message` 为 `media_batch_download_error`。
+
+### GET `/backend/media/history`
+
+`filename` 可省略。只返回扩展名为 `.zip` 的文件，键为文件名，值为 `{}`。
+
+入参（query）：`filename`。
+
+出参 `data`：`{文件名: {}}`。`message`：`media_history_ok`。指定了但不存在时 `400`，`media_history_not_found`。失败 `500`，`media_history_error`。
+
+### DELETE `/backend/media/history`
+
+`filename` 可省略。省略时删除目录下全部 `.zip`，目录保留。指定了但不存在时 `400`，`media_history_not_found`。
+
+入参（query）：`filename`。
+
+出参 `data`：`{}`。`message`：`media_history_remove_ok`。失败 `500`，`media_history_remove_error`。
+
+### POST `/backend/media/history/auto-remove/enable`
+
+入参：无。之后每小时清空 `/root/history/backend/media` 下全部 `.zip`，目录保留。第一次清空在一小时之后。进程重启后恢复为关闭。
+
+出参 `data`：`{}`。`message`：`media_auto_remove_enable_ok`。
+
+### POST `/backend/media/history/auto-remove/disable`
+
+入参：无。之后不再定时清空。已有 zip 的查询、删除不受影响。
+
+出参 `data`：`{}`。`message`：`media_auto_remove_disable_ok`。
 
 ### GET `/backend/media/publish`
 
@@ -135,3 +176,28 @@ multipart。表单字段 `user_id`，文件字段可多个。按用户名建 `/r
 入参：path `media_id`。
 
 出参 `data`：删除前的发布对象，键与 POST 相同。`message`：`media_unpublish_ok`。记录不存在、不是视频，或 ffmpeg 里没有这个名字时 `500`，`media_unpublish_error`。
+
+---
+
+## 2. DATA
+
+### `media`
+
+| 列 | 类型 | 默认值 | 约束 |
+|----|------|--------|------|
+| `id` | UUID | 无 | PRIMARY KEY |
+| `type` | VARCHAR(16) | 无 | NOT NULL，`image` \| `video`。`image` 时 `duration`、`fps`、`codec` 必须为 `NULL` |
+| `name` | VARCHAR(150) | 无 | NOT NULL |
+| `width` | INT | `NULL` | 可空 |
+| `height` | INT | `NULL` | 可空 |
+| `duration` | NUMERIC(12, 3) | `NULL` | 可空，秒 |
+| `fps` | NUMERIC(6, 2) | `NULL` | 可空 |
+| `codec` | VARCHAR(32) | `NULL` | 可空 |
+| `size` | BIGINT | `NULL` | 可空，字节 |
+| `md5` | VARCHAR(32) | 无 | NOT NULL |
+| `folder` | TEXT | 无 | NOT NULL，文件所在目录的绝对路径 |
+| `created_at` | TIMESTAMPTZ | 无 | NOT NULL |
+| `updated_at` | TIMESTAMPTZ | 无 | NOT NULL |
+| `user_id` | UUID | 无 | NOT NULL，REFERENCES `"user"` (`id`) |
+
+索引：`media_user_id_idx`（`user_id`）。`pipeline_analyzer.media_id` 引用本表。

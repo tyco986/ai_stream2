@@ -3,7 +3,7 @@
 #include "error_tracer/sql.hpp"
 
 #include "constants/model_const.hpp"
-#include "searcher/searcher.hpp"
+#include "services/utils/searcher.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -436,11 +436,17 @@ Json::Value ModelService::types() {
   return data;
 }
 
-Json::Value ModelService::map() {
-  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, name FROM model ORDER BY name");
+Json::Value ModelService::map(const std::vector<std::string>& columns) {
+  const auto rows = Sql::sync({}, dbClient, "SELECT id::text AS id, name FROM model");
   Json::Value data(Json::objectValue);
+  for (const auto& column : columns) {
+    data[column] = Json::Value(Json::objectValue);
+  }
   for (const auto& row : rows) {
-    data[row["name"].as<std::string>()] = row["id"].as<std::string>();
+    const auto id = row["id"].as<std::string>();
+    for (const auto& column : columns) {
+      data[column][row[column].as<std::string>()] = id;
+    }
   }
   return data;
 }

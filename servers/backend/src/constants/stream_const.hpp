@@ -8,6 +8,7 @@ namespace stream {
 
 // paths
 inline const char* PATH_LIST = "/backend/streams";
+inline const char* PATH_MAP = "/backend/streams/map";
 inline const char* PATH_IMPORT = "/backend/streams/import";
 inline const char* PATH_EXPORT = "/backend/streams/export";
 inline const char* PATH_ITEM = "/backend/streams/{stream_id}";
@@ -102,12 +103,16 @@ inline const std::vector<const char*> SEARCH_COLUMNS{
     "stream.record"};
 inline const char* QUERY_PAGE = "page";
 inline const char* QUERY_PAGE_SIZE = "page_size";
+inline const char* QUERY_COLUMNS = "columns";
+inline const std::vector<const char*> MAP_COLUMNS{KEY_NAME, KEY_URL};
 inline const int DEFAULT_PAGE = 1;
 inline const int DEFAULT_PAGE_SIZE = 20;
 
 // messages
 inline const char* MSG_LIST_OK = "stream_list_ok";
 inline const char* MSG_LIST_ERROR = "stream_list_error";
+inline const char* MSG_MAP_OK = "stream_map_ok";
+inline const char* MSG_MAP_ERROR = "stream_map_error";
 inline const char* MSG_IMPORT_OK = "stream_import_ok";
 inline const char* MSG_IMPORT_ERROR = "stream_import_error";
 inline const char* MSG_EXPORT_ERROR = "stream_export_error";

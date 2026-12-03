@@ -16,7 +16,7 @@ JSON 成功外壳：`{success, message, data}`。新建与更新是 multipart �
 |------|------|--------|------------------|------|
 | `GET` | `/backend/models` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
 | `POST` | `/backend/models` | multipart：`name`、`type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou` | 模型对象 | 新建记录，不含权重 |
-| `GET` | `/backend/models/map` | 无 | `{模型名: id}` | 名称到 id |
+| `GET` | `/backend/models/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name` |
 | `GET` | `/backend/models/types` | 无 | `{类型名: 默认值}` | 创建弹窗的类型与默认值 |
 | `POST` | `/backend/models/import` | multipart 字段 `file`（可多个 zip） | 批量结果 | 导入已构建引擎包 |
 | `GET` | `/backend/models/{model_id}` | path：`model_id` | 模型对象 | 详情 |
@@ -50,9 +50,11 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 ### GET `/backend/models/map`
 
-入参：无。
+`columns` 逗号分隔，可多个。空则返回允许列全部。非法列 `400`，`invalid_columns`。
 
-出参 `data`：键为模型名，值为 id，按名排序。`message`：`Loaded model map`。失败 `500`，`Failed to load model map`。
+入参（query）：`columns`。允许列：`name`。
+
+出参 `data`：`{列: {值: id}}`。`message`：`Loaded model map`。失败 `500`，`Failed to load model map`。
 
 ### GET `/backend/models/types`
 

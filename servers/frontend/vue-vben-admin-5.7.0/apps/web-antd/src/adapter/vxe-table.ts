@@ -13,6 +13,8 @@ import { Button, Image } from 'ant-design-vue';
 
 import { useVbenForm } from './form';
 
+import '#/utils/vxeGrid/style.css';
+
 setupVbenVxeTable({
   configVxeTable: (vxeUI) => {
     vxeUI.setConfig({

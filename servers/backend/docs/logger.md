@@ -21,6 +21,7 @@ JSON 成功外壳：`{success, message, data}`。
 | `POST` | `/backend/logs/enable` | 无 | `{enabled: true}` | 打开调试日志 |
 | `POST` | `/backend/logs/disable` | 无 | `{enabled: false}` | 关闭调试日志 |
 | `GET` | `/backend/logs/status` | 无 | `{enabled}` | 查询写入开关 |
+| `GET` | `/backend/logs/loggers` | 无 | `[page]` | 日志模块列表 |
 
 ### GET `/backend/logs`
 
@@ -61,3 +62,11 @@ JSON 成功外壳：`{success, message, data}`。
 入参：无。
 
 出参 `data`：`{enabled}`，布尔值。`message`：`logger_status_ok`。
+
+### GET `/backend/logs/loggers`
+
+返回固定的 `page` 列表，顺序即列表顺序。
+
+入参：无。
+
+出参 `data`：`["stream", "stream_group", "model", "pipeline", "pipeline_gie", "pipeline_analyzer", "device", "preview", "user_group", "user", "event", "notice", "media", "proxy", "log", "redis"]`。`message`：`log_loggers_ok`。
