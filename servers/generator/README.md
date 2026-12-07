@@ -110,7 +110,7 @@ multipart。`input` 是 YAML 文件，至少含 `generator`。
 
 | 脚本 | 参数 | 作用 |
 |------|------|------|
-| `scripts/0_pull_base_image.sh` | 无 | 拉取 `debian:bookworm-slim` |
+| `scripts/0_pull_base_image.sh` | 无 | 拉取 `debian:13-slim` |
 | `scripts/1_build_image.sh` | 无 | 用本目录 `Dockerfile` 构建 `ai_stream2_generator` |
 | `scripts/2_run_dev_container.sh` | 无 | 重建并启动容器，挂载仓库根的 `models`、`history`、`logs`、`attachments` |
 | `scripts/3_health.sh` | 无 | `GET /health` |
@@ -127,7 +127,7 @@ multipart。`input` 是 YAML 文件，至少含 `generator`。
 
 ### `0_pull_base_image.sh`
 
-`docker pull debian:bookworm-slim`。
+`docker pull debian:13-slim`。
 
 ### `1_build_image.sh`
 

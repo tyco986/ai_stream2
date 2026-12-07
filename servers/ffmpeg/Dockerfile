@@ -1,15 +1,15 @@
-FROM debian:bookworm-slim AS build
+FROM debian:13-slim AS build
 
 RUN printf '%s\n' \
         'Types: deb' \
         'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian' \
-        'Suites: bookworm bookworm-updates' \
+        'Suites: trixie trixie-updates' \
         'Components: main' \
         'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
         '' \
         'Types: deb' \
         'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian-security' \
-        'Suites: bookworm-security' \
+        'Suites: trixie-security' \
         'Components: main' \
         'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
         > /etc/apt/sources.list.d/debian.sources \
@@ -23,18 +23,18 @@ RUN cmake -S . -B /tmp/build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /tmp/build -j"$(nproc)"
 
 
-FROM debian:bookworm-slim
+FROM debian:13-slim
 
 RUN printf '%s\n' \
         'Types: deb' \
         'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian' \
-        'Suites: bookworm bookworm-updates' \
+        'Suites: trixie trixie-updates' \
         'Components: main' \
         'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
         '' \
         'Types: deb' \
         'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian-security' \
-        'Suites: bookworm-security' \
+        'Suites: trixie-security' \
         'Components: main' \
         'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
         > /etc/apt/sources.list.d/debian.sources \

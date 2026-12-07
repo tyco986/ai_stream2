@@ -58,9 +58,12 @@ services:
       - "8189:8189/tcp"
 
   backend:
-    image: ai_stream2_backend_dev
+    build:
+      context: .
+      dockerfile: servers/backend/Dockerfile
+      target: prod
+    image: ai_stream2_backend
     container_name: ai_stream2_backend
-    command: ["bash", "/src/scripts/4_dev_start.sh"]
     ulimits:
       core: 0
     depends_on:
@@ -70,7 +73,6 @@ services:
       PROJECT_NAME: ai_stream2
     volumes:
       - *localtime
-      - ./servers/backend:/src
       - ./servers/backend/config.json:/app/config.json
       - ./servers/backend/locales:/app/locales
       - ./servers/backend/src/db/migrations:/app/migrations
@@ -83,27 +85,28 @@ services:
       - ./tmp:/root/tmp
 
   frontend:
+    build:
+      context: ./servers/frontend
+      dockerfile: Dockerfile
+      target: dev
     image: ai_stream2_frontend_dev
     container_name: ai_stream2_frontend
-    working_dir: /app
     environment:
       CI: "true"
-    command:
-      - sh
-      - -c
-      - corepack enable && corepack prepare pnpm@10.33.4 --activate && pnpm install && pnpm dev:antd
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./servers/frontend/vue-vben-admin-5.7.0:/app
     ports:
       - "5666:5666"
 
   deepstream:
-    image: ai_stream2_deepstream_dev
+    build:
+      context: ./servers/deepstream
+      dockerfile: Dockerfile
+      target: prod
+    image: ai_stream2_deepstream
     container_name: ai_stream2_deepstream
-    command: ["bash", "/src/scripts/5_dev_start.sh"]
     gpus: all
     ulimits:
       core: 0
@@ -112,9 +115,11 @@ services:
       NVDS_ENABLE_COMPONENT_LATENCY_MEASUREMENT: "1"
       GST_DEBUG: "3"
       GST_REGISTRY: /tmp/gst-registry.bin
+      GST_PLUGIN_PATH: /opt/nvidia/deepstream/deepstream/lib/gst-plugins
+      OMP_NUM_THREADS: "1"
+      OMP_WAIT_POLICY: PASSIVE
     volumes:
       - *localtime
-      - ./servers/deepstream:/src
       - ./models:/root/models
       - ./history:/root/history
       - ./logs:/root/logs
@@ -125,6 +130,9 @@ services:
       - "8094:8094"
 
   ffmpeg:
+    build:
+      context: ./servers/ffmpeg
+      dockerfile: Dockerfile
     image: ai_stream2_ffmpeg
     container_name: ai_stream2_ffmpeg
     ulimits:
@@ -135,6 +143,9 @@ services:
       - "8080:8080"
 
   generator:
+    build:
+      context: ./servers/generator
+      dockerfile: Dockerfile
     image: ai_stream2_generator
     container_name: ai_stream2_generator
     ulimits:
@@ -149,6 +160,9 @@ services:
       - "8091:8091"
 
   export_onnx:
+    build:
+      context: .
+      dockerfile: servers/export_onnx/Dockerfile
     image: ai_stream2_export_onnx
     container_name: ai_stream2_export_onnx
     ulimits:
@@ -163,6 +177,9 @@ services:
       - "8090:8090"
 
   export_trt:
+    build:
+      context: .
+      dockerfile: servers/export_trt/Dockerfile
     image: ai_stream2_export_trt
     container_name: ai_stream2_export_trt
     gpus: all
@@ -172,10 +189,14 @@ services:
       - *localtime
       - ./logs:/root/logs
       - ./history:/root/history
+      - ./models:/root/models
     ports:
       - "8092:8092"
 
   updator:
+    build:
+      context: ./servers/updator
+      dockerfile: Dockerfile
     image: ai_stream2_updator
     container_name: ai_stream2_updator
     ulimits:

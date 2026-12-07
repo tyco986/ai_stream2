@@ -68,6 +68,7 @@ FROM build AS dev
 ENV LD_PRELOAD=/opt/ai_stream2/servers/deepstream/libs/libnvdsinfer_custom_impl_Yolo_seg.so
 WORKDIR /app
 EXPOSE 8094
+CMD ["/app/deepstream"]
 
 
 FROM base AS prod

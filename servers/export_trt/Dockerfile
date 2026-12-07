@@ -20,13 +20,13 @@ FROM base AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends g++ make cmake nlohmann-json3-dev libyaml-cpp-dev libzip-dev zipcmp zipmerge ziptool libspdlog-dev unzip ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-COPY CMakeLists.txt main.cpp /src/
-COPY src /src/src
+COPY servers/export_trt/CMakeLists.txt servers/export_trt/main.cpp /src/
+COPY servers/export_trt/src /src/src
 RUN cmake -S /src -B /tmp/build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /tmp/build -j"$(nproc)" \
     && mkdir -p /app \
     && cp /tmp/build/export_trt /app/export_trt
-COPY nvdsinfer_custom_impl_Yolo_seg.zip /tmp/nvdsinfer_custom_impl_Yolo_seg.zip
+COPY attachments/deepstream-sahi/nvdsinfer_custom_impl_Yolo_seg.zip /tmp/nvdsinfer_custom_impl_Yolo_seg.zip
 RUN unzip -q /tmp/nvdsinfer_custom_impl_Yolo_seg.zip -d /tmp \
     && make -C /tmp/nvdsinfer_custom_impl_Yolo_seg CUDA_VER=13.1 SM=120 \
     && mkdir -p /opt/ai_stream2/servers/export_trt/libs \

@@ -1,11 +1,18 @@
-FROM debian:bookworm-slim AS base
+FROM debian:13-slim AS base
 
-RUN rm -f /etc/apt/sources.list.d/debian.sources \
-    && printf '%s\n' \
-      'deb http://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm main contrib non-free non-free-firmware' \
-      'deb http://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm-updates main contrib non-free non-free-firmware' \
-      'deb http://mirrors.tuna.tsinghua.edu.cn/debian-security bookworm-security main contrib non-free non-free-firmware' \
-      > /etc/apt/sources.list \
+RUN printf '%s\n' \
+      'Types: deb' \
+      'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian' \
+      'Suites: trixie trixie-updates' \
+      'Components: main contrib non-free non-free-firmware' \
+      'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
+      '' \
+      'Types: deb' \
+      'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian-security' \
+      'Suites: trixie-security' \
+      'Components: main contrib non-free non-free-firmware' \
+      'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
+      > /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
       ca-certificates \
@@ -58,6 +65,8 @@ RUN cmake -S /src -B /tmp/build -DCMAKE_BUILD_TYPE=Release \
 
 
 FROM build AS dev
+
+CMD ["/app/backend"]
 
 
 FROM base AS prod

@@ -2,4 +2,4 @@
 # Run from project root.
 set -euo pipefail
 
-docker pull debian:bookworm-slim
+docker pull debian:13-slim

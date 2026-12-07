@@ -1,11 +1,18 @@
-FROM debian:bookworm-slim AS base
+FROM debian:13-slim AS base
 
 RUN printf '%s\n' \
-        'deb http://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm main' \
-        'deb http://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm-updates main' \
-        'deb http://mirrors.tuna.tsinghua.edu.cn/debian-security bookworm-security main' \
-        > /etc/apt/sources.list \
-    && rm -f /etc/apt/sources.list.d/debian.sources
+        'Types: deb' \
+        'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian' \
+        'Suites: trixie trixie-updates' \
+        'Components: main' \
+        'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
+        '' \
+        'Types: deb' \
+        'URIs: http://mirrors.tuna.tsinghua.edu.cn/debian-security' \
+        'Suites: trixie-security' \
+        'Components: main' \
+        'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
+        > /etc/apt/sources.list.d/debian.sources
 
 
 FROM base AS build
@@ -28,8 +35,8 @@ FROM base
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        libyaml-cpp0.7 libzip4 libspdlog1.10 libfmt9 \
-        libopencv-core406 libopencv-imgproc406 libjpeg62-turbo \
+        libyaml-cpp0.8 libzip5 libspdlog1.15 libfmt10 \
+        libopencv-core410 libopencv-imgproc410 libjpeg62-turbo \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/generator ./generator

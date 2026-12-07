@@ -90,6 +90,10 @@ services:
       - "8189:8189/tcp"
 
   backend:
+    build:
+      context: .
+      dockerfile: servers/backend/Dockerfile
+      target: prod
     image: ai_stream2_backend
     container_name: ai_stream2_backend
     ulimits:
@@ -101,6 +105,9 @@ services:
       PROJECT_NAME: ai_stream2
     volumes:
       - *localtime
+      - ./servers/backend/config.json:/app/config.json
+      - ./servers/backend/locales:/app/locales
+      - ./servers/backend/src/db/migrations:/app/migrations
       - logs:/root/logs
       - models:/root/models
       - media:/root/media
@@ -110,31 +117,45 @@ services:
       - tmp:/root/tmp
 
   frontend:
-    image: ai_stream2_frontend_dev
+    build:
+      context: ./servers/frontend
+      dockerfile: Dockerfile
+      target: prod
+    image: ai_stream2_frontend
     container_name: ai_stream2_frontend
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./servers/frontend/pure-admin-thin-i18n:/app
-      - /app/node_modules
     ports:
-      - "8848:8848"
+      - "5666:5666"
 
   deepstream:
+    build:
+      context: ./servers/deepstream
+      dockerfile: Dockerfile
+      target: prod
     image: ai_stream2_deepstream
     container_name: ai_stream2_deepstream
     gpus: all
     ulimits:
       core: 0
+    environment:
+      GST_PLUGIN_PATH: /opt/nvidia/deepstream/deepstream/lib/gst-plugins
+      OMP_NUM_THREADS: "1"
+      OMP_WAIT_POLICY: PASSIVE
     volumes:
       - *localtime
+      - ./attachments:/root/attachments
       - logs:/root/logs
       - runtime:/root/runtime
     ports:
       - "8094:8094"
 
   ffmpeg:
+    build:
+      context: ./servers/ffmpeg
+      dockerfile: Dockerfile
     image: ai_stream2_ffmpeg
     container_name: ai_stream2_ffmpeg
     ulimits:
@@ -145,6 +166,9 @@ services:
       - "8080:8080"
 
   generator:
+    build:
+      context: ./servers/generator
+      dockerfile: Dockerfile
     image: ai_stream2_generator
     container_name: ai_stream2_generator
     ulimits:
@@ -159,6 +183,9 @@ services:
       - "8091:8091"
 
   export_onnx:
+    build:
+      context: .
+      dockerfile: servers/export_onnx/Dockerfile
     image: ai_stream2_export_onnx
     container_name: ai_stream2_export_onnx
     ulimits:
@@ -173,6 +200,9 @@ services:
       - "8090:8090"
 
   export_trt:
+    build:
+      context: .
+      dockerfile: servers/export_trt/Dockerfile
     image: ai_stream2_export_trt
     container_name: ai_stream2_export_trt
     gpus: all
@@ -182,10 +212,14 @@ services:
       - *localtime
       - logs:/root/logs
       - history:/root/history
+      - models:/root/models
     ports:
       - "8092:8092"
 
   updator:
+    build:
+      context: ./servers/updator
+      dockerfile: Dockerfile
     image: ai_stream2_updator
     container_name: ai_stream2_updator
     ulimits:
