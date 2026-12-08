@@ -60,7 +60,7 @@ packages/
 
 
 models/
-configs/
+/configs/
 history/
 outputs/
 logs/
