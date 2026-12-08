@@ -78,7 +78,7 @@ services:
     build:
       context: .
       dockerfile: servers/backend/Dockerfile
-      target: prod
+      target: dev
     image: ai_stream2_backend
     container_name: ai_stream2_backend
     ulimits:
@@ -113,6 +113,7 @@ services:
       core: 0
     volumes:
       - *localtime
+      - ./servers/frontend/vue-vben-admin-5.7.0/apps/web-antd/src:/app/apps/web-antd/src
     ports:
       - "5666:5666"
 

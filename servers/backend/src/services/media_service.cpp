@@ -96,11 +96,13 @@ Json::Value MediaService::listRecordingFile(int page,
 }
 
 Json::Value MediaService::listUploadFolder() {
+  reloadFile(media::UPLOAD_DIR, "");
   const auto rows = Sql::sync({}, dbClient, "SELECT username AS name, id::text AS id FROM \"user\"");
   std::map<std::string, std::string> ids;
   for (const auto& row : rows) {
     ids[row["name"].as<std::string>()] = row["id"].as<std::string>();
   }
+  const std::map<std::string, Json::Value> stats = folderStats(media::UPLOAD_DIR);
   const std::filesystem::path scan = std::filesystem::path(root) / media::UPLOAD_DIR;
   Json::Value names(Json::objectValue);
   const bool rooted = std::filesystem::is_directory(scan);
@@ -111,8 +113,12 @@ Json::Value MediaService::listUploadFolder() {
   for (; entry != end; ++entry) {
     const std::string name = entry->path().filename().string();
     const auto found = ids.find(name);
+    const std::string path = entry->path().lexically_normal().string();
+    const auto stored = stats.find(path);
     if (entry->is_directory() && found != ids.end()) {
-      names[name] = found->second;
+      Json::Value node = stored == stats.end() ? folderNode(path, 0, 0, Json::Value()) : stored->second;
+      node[media::KEY_USER_ID] = found->second;
+      names[name] = node;
     }
   }
   return names;
@@ -130,16 +136,41 @@ Json::Value MediaService::listRecordingFolder() {
 
 Json::Value MediaService::listStoredFolder(const std::string& folder) {
   reloadFile(folder, "");
-  const std::string prefix = (std::filesystem::path(root) / folder).lexically_normal().string();
-  const auto rows = Sql::sync({}, dbClient,
-      "SELECT DISTINCT folder FROM media WHERE folder = $1 OR folder LIKE $1 || '/%' ORDER BY folder",
-      prefix);
+  const std::map<std::string, Json::Value> stats = folderStats(folder);
   Json::Value names(Json::objectValue);
-  for (const auto& row : rows) {
-    const std::string path = row["folder"].as<std::string>();
-    names[std::filesystem::path(path).filename().string()] = path;
+  for (const auto& item : stats) {
+    names[std::filesystem::path(item.first).filename().string()] = item.second;
   }
   return names;
+}
+
+std::map<std::string, Json::Value> MediaService::folderStats(const std::string& folder) {
+  const std::string prefix = (std::filesystem::path(root) / folder).lexically_normal().string();
+  const auto rows = Sql::sync({}, dbClient,
+      std::string("SELECT folder, COUNT(*)::bigint AS ") + media::KEY_FILE_COUNT +
+          ", COALESCE(SUM(size), 0)::bigint AS " + media::KEY_SIZE +
+          ", to_char(MAX(updated_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS " + media::KEY_UPDATED_AT +
+          " FROM media WHERE folder = $1 OR folder LIKE $1 || '/%' GROUP BY folder ORDER BY folder",
+      prefix);
+  std::map<std::string, Json::Value> stats;
+  for (const auto& row : rows) {
+    const std::string path = row[media::KEY_FOLDER].as<std::string>();
+    stats[path] = folderNode(path,
+                              row[media::KEY_FILE_COUNT].as<long>(),
+                              row[media::KEY_SIZE].as<long>(),
+                              Json::Value(row[media::KEY_UPDATED_AT].as<std::string>()));
+  }
+  return stats;
+}
+
+Json::Value MediaService::folderNode(const std::string& path, long fileCount, long sizeBytes, const Json::Value& updatedAt) {
+  const double megabytes = static_cast<double>(sizeBytes) / media::BYTES_PER_MB;
+  Json::Value node(Json::objectValue);
+  node[media::KEY_PATH] = path;
+  node[media::KEY_FILE_COUNT] = static_cast<Json::Int64>(fileCount);
+  node[media::KEY_SIZE] = std::round(megabytes * 10.0) / 10.0;
+  node[media::KEY_UPDATED_AT] = updatedAt;
+  return node;
 }
 
 void MediaService::reloadFile(const std::string& folder, const std::string& userId) {

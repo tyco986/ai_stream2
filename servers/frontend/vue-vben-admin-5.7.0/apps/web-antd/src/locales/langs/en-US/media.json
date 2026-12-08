@@ -1,5 +1,7 @@
 {
   "name": "Name",
+  "type": "Type",
+  "fileCount": "File Count",
   "width": "Width",
   "height": "Height",
   "fps": "FPS",

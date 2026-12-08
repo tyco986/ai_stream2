@@ -5,6 +5,7 @@
 
 #include <ctime>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -63,6 +64,8 @@ class MediaService {
   void reloadFile(const std::string& folder, const std::string& userId);
   std::filesystem::path validateFolderUnderRootMedia(const std::string& folder);
   Json::Value listStoredFolder(const std::string& folder);
+  std::map<std::string, Json::Value> folderStats(const std::string& folder);
+  Json::Value folderNode(const std::string& path, long fileCount, long sizeBytes, const Json::Value& updatedAt);
   Json::Value listFile(const std::string& folder,
                      const std::string& userId,
                      const std::string& folderPath,

@@ -1,5 +1,7 @@
 {
   "name": "名称",
+  "type": "类型",
+  "fileCount": "文件数",
   "width": "宽度",
   "height": "高度",
   "fps": "帧率",

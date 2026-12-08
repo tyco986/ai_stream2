@@ -27,11 +27,23 @@ export const MEDIA_OPS_PREVIEW_MODAL_PLACEMENT = {
 } as const satisfies ModalPlacement;
 
 export const MEDIA_OPS_PREVIEW_COLUMN_SPECS = {
-  name: { min: 80, percent: 22 },
+  name: { min: 80, percent: 18 },
+  type: { min: 64, percent: 10 },
   width: { min: 56, percent: 10 },
   height: { min: 56, percent: 10 },
   fps: { min: 48, percent: 8 },
-  duration: { min: 80, percent: 12 },
   size: { min: 56, percent: 10 },
-  updatedAt: { min: 148, percent: 28 },
+  duration: { min: 80, percent: 12 },
+  updatedAt: { min: 148, percent: 22 },
 } as const satisfies Record<string, ColumnWidthSpec>;
+
+export const MEDIA_OPS_PREVIEW_GRID_COLUMNS_ALIGN = {
+  duration: { align: 'center', headerAlign: 'center' },
+  fps: { align: 'center', headerAlign: 'center' },
+  height: { align: 'center', headerAlign: 'center' },
+  name: { align: 'left', headerAlign: 'center' },
+  size: { align: 'center', headerAlign: 'center' },
+  type: { align: 'center', headerAlign: 'center' },
+  updatedAt: { align: 'center', headerAlign: 'center' },
+  width: { align: 'center', headerAlign: 'center' },
+} as const;

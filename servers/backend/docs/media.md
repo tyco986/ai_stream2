@@ -23,9 +23,9 @@ JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content`
 | `GET` | `/backend/media/upload/file` | query：`page`、`page_size`、`user_id`、`type`、`search`、`date` | `items`、`total`、`page`、`page_size` | 分页列出上传文件 |
 | `GET` | `/backend/media/pipeline/file` | query：`page`、`page_size`、`folder`、`type`、`search`、`date` | 同上 | 分页列出流水线文件 |
 | `GET` | `/backend/media/recording/file` | query：`page`、`page_size`、`folder`、`type`、`search`、`date` | 同上 | 分页列出录像文件 |
-| `GET` | `/backend/media/upload/folder` | 无 | `{用户名: user_id}` | 列出 `upload` 下能对上用户的子文件夹 |
-| `GET` | `/backend/media/pipeline/folder` | 无 | `{目录名: 绝对路径}` | 同步后列出 `pipeline` 下已入库目录 |
-| `GET` | `/backend/media/recording/folder` | 无 | `{目录名: 绝对路径}` | 同步后列出 `recording` 下已入库目录 |
+| `GET` | `/backend/media/upload/folder` | 无 | `{用户名: 目录对象}` | 同步后列出 `upload` 下能对上用户的子文件夹 |
+| `GET` | `/backend/media/pipeline/folder` | 无 | `{目录名: 目录对象}` | 同步后列出 `pipeline` 下已入库目录 |
+| `GET` | `/backend/media/recording/folder` | 无 | `{目录名: 目录对象}` | 同步后列出 `recording` 下已入库目录 |
 | `GET` | `/backend/media/{media_id}` | path：`media_id` | 媒体对象 | 详情 |
 | `GET` | `/backend/media/{media_id}/content` | path：`media_id` | 文件字节 | 预览用的原文件 |
 | `GET` | `/backend/media/{media_id}/download` | path：`media_id` | 文件字节 | 下载单个原文件 |
@@ -61,13 +61,15 @@ JSON 成功外壳：`{success, message, data}`。`GET /media/{media_id}/content`
 
 ### GET `/backend/media/recording/folder`
 
-`upload/folder` 只保留能对上用户名的直接子文件夹。`pipeline/folder`、`recording/folder` 先按磁盘同步，再返回该分类下 `media.folder` 去重后的 `{目录名: 绝对路径}`。没有目录时 `data` 为 `{}`。
+三个接口都先按磁盘同步。`upload/folder` 只保留能对上用户名的直接子文件夹，没有文件的目录也返回。`pipeline/folder`、`recording/folder` 只返回该分类下已入库的 `media.folder`。没有目录时 `data` 为 `{}`。
+
+目录对象键：`path`、`file_count`、`size`、`updated_at`。`path` 是该目录的绝对路径。`file_count` 是该目录下已入库图片和视频的条数。`size` 是这些文件的字节之和，换算同媒体对象（MB，保留一位小数）；没有文件时为 `0`。`updated_at` 是这些文件里最大的 `updated_at`，格式同媒体对象；没有文件时为 `null`。`upload` 的目录对象另有 `user_id`。
 
 | 路径 | `data` | 传给文件列表的 query |
 |------|--------|----------------------|
-| `upload/folder` | `{用户名: user_id}` | `GET .../upload/file` 的 `user_id` |
-| `pipeline/folder` | `{目录名: 绝对路径}` | `GET .../pipeline/file` 的 `folder` |
-| `recording/folder` | `{目录名: 绝对路径}` | `GET .../recording/file` 的 `folder` |
+| `upload/folder` | `{用户名: 目录对象}`，用其中的 `user_id` | `GET .../upload/file` 的 `user_id` |
+| `pipeline/folder` | `{目录名: 目录对象}`，用其中的 `path` | `GET .../pipeline/file` 的 `folder` |
+| `recording/folder` | `{目录名: 目录对象}`，用其中的 `path` | `GET .../recording/file` 的 `folder` |
 
 入参：无。
 
