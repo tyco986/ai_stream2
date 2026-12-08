@@ -71,4 +71,4 @@ attachments/coco_2017_val/
 secrets/
 data/
 tmp/
-runtime/
+/runtime/
