@@ -1,19 +1,21 @@
-# MediaMTX for ai_stream2. Mount as /mediamtx.yml.
-# Ingest: RTSP publisher (ffmpeg /rtsp/publishers, DeepStream rtspclientsink, etc.).
-# Play:  rtsp://<host>:8554/<path>  or  http://<host>:8889/<path>/  (WebRTC)
-# API:   http://<host>:9997/v3/...  (Control API, hot-reload via PATCH /v3/config/paths/...)
-# Playback: http://<host>:9996/get?path=&start=&duration=
+# MediaMTX for ai_stream2 production. Mount as /mediamtx.yml.
+# Listeners stay on the compose network. The host publishes only the frontend port.
+# Ingest: rtsp://ai_stream2_mediamtx:8554/<path>
+# Preview: LL-HLS via frontend /hls/ -> :8888/<path>/index.m3u8
+# API: http://ai_stream2_mediamtx:9997/v3/...
+# Playback: http://ai_stream2_mediamtx:9996/get?path=&start=&duration=
 logLevel: info
 logDestinations: [stdout]
 
 rtspAddress: :8554
-webrtcAddress: :8889
-# WebRTC media (ICE). Docker must publish 8189/udp (and preferably 8189/tcp).
-webrtcLocalUDPAddress: :8189
-webrtcLocalTCPAddress: :8189
-# Host-reachable address for browser ICE candidates (WSL/local: 127.0.0.1).
-webrtcAdditionalHosts: [127.0.0.1]
-webrtcAllowOrigins: ["*"]
+webrtc: false
+
+hls: true
+hlsAddress: :8888
+hlsVariant: lowLatency
+hlsPartDuration: 200ms
+hlsSegmentDuration: 1s
+hlsAllowOrigins: ["*"]
 
 api: yes
 apiAddress: :9997
@@ -21,7 +23,7 @@ apiAddress: :9997
 playback: yes
 playbackAddress: :9996
 
-# Allow API from host and other containers on ai_stream2_default (not localhost-only).
+# Allow API from other containers on the ai_stream2 network.
 authInternalUsers:
   - user: any
     pass:

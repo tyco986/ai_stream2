@@ -3,6 +3,8 @@ name: ai_stream2
 networks:
   default:
     name: ai_stream2
+    driver: overlay
+    attachable: true
 
 volumes:
   postgresql:
@@ -19,16 +21,12 @@ volumes:
     name: ai_stream2_events
   configs:
     name: ai_stream2_configs
-  tmp:
-    name: ai_stream2_tmp
   runtime:
     name: ai_stream2_runtime
   history:
     name: ai_stream2_history
   recordings:
     name: ai_stream2_recordings
-  updator:
-    name: ai_stream2_updator
   registry2:
     name: ai_stream2_registry2
   beszel_hub:
@@ -41,7 +39,11 @@ x-localtime: &localtime /etc/localtime:/etc/localtime:ro
 services:
   postgresql:
     image: postgres:15
-    container_name: ai_stream2_postgresql
+    container_name: "ai_stream2_postgresql_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_postgresql
     ulimits:
       core: 0
     environment:
@@ -51,12 +53,14 @@ services:
     volumes:
       - *localtime
       - postgresql:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
 
   redis:
     image: redis:7-alpine
-    container_name: ai_stream2_redis
+    container_name: "ai_stream2_redis_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_redis
     ulimits:
       core: 0
     entrypoint: /bin/sh
@@ -68,12 +72,14 @@ services:
       - redis:/data
       - logs:/logs
       - ./servers/redis/scripts/stream_log.sh:/stream_log.sh:ro
-    ports:
-      - "6379:6379"
 
   mediamtx:
     image: bluenviron/mediamtx:1.17.1
-    container_name: ai_stream2_mediamtx
+    container_name: "ai_stream2_mediamtx_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_mediamtx
     ulimits:
       core: 0
     volumes:
@@ -81,13 +87,6 @@ services:
       - ./servers/mediamtx/configs/mediamtx_prod.yml:/mediamtx.yml:ro
       - logs:/logs
       - recordings:/recordings
-    ports:
-      - "8554:8554"
-      - "8889:8889"
-      - "9996:9996"
-      - "9997:9997"
-      - "8189:8189/udp"
-      - "8189:8189/tcp"
 
   backend:
     build:
@@ -95,7 +94,11 @@ services:
       dockerfile: servers/backend/Dockerfile
       target: prod
     image: ai_stream2_backend
-    container_name: ai_stream2_backend
+    container_name: "ai_stream2_backend_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_backend
     ulimits:
       core: 0
     depends_on:
@@ -114,7 +117,6 @@ services:
       - history:/root/history
       - events:/root/events
       - configs:/root/configs
-      - tmp:/root/tmp
 
   frontend:
     build:
@@ -122,7 +124,11 @@ services:
       dockerfile: Dockerfile
       target: prod
     image: ai_stream2_frontend
-    container_name: ai_stream2_frontend
+    container_name: "ai_stream2_frontend_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_frontend
     ulimits:
       core: 0
     volumes:
@@ -130,47 +136,31 @@ services:
     ports:
       - "5666:5666"
 
-  deepstream:
-    build:
-      context: ./servers/deepstream
-      dockerfile: Dockerfile
-      target: prod
-    image: ai_stream2_deepstream
-    container_name: ai_stream2_deepstream
-    gpus: all
-    ulimits:
-      core: 0
-    environment:
-      GST_PLUGIN_PATH: /opt/nvidia/deepstream/deepstream/lib/gst-plugins
-      OMP_NUM_THREADS: "1"
-      OMP_WAIT_POLICY: PASSIVE
-    volumes:
-      - *localtime
-      - ./attachments:/root/attachments
-      - logs:/root/logs
-      - runtime:/root/runtime
-    ports:
-      - "8094:8094"
-
   ffmpeg:
     build:
       context: ./servers/ffmpeg
       dockerfile: Dockerfile
     image: ai_stream2_ffmpeg
-    container_name: ai_stream2_ffmpeg
+    container_name: "ai_stream2_ffmpeg_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_ffmpeg
     ulimits:
       core: 0
     volumes:
       - *localtime
-    ports:
-      - "8080:8080"
 
   generator:
     build:
       context: ./servers/generator
       dockerfile: Dockerfile
     image: ai_stream2_generator
-    container_name: ai_stream2_generator
+    container_name: "ai_stream2_generator_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_generator
     ulimits:
       core: 0
     volumes:
@@ -179,61 +169,14 @@ services:
       - history:/root/history
       - media:/root/media
       - runtime:/root/runtime
-    ports:
-      - "8091:8091"
-
-  export_onnx:
-    build:
-      context: .
-      dockerfile: servers/export_onnx/Dockerfile
-    image: ai_stream2_export_onnx
-    container_name: ai_stream2_export_onnx
-    ulimits:
-      core: 0
-    volumes:
-      - *localtime
-      - logs:/root/logs
-      - history:/root/history
-      - models:/root/models
-      - tmp:/root/tmp
-    ports:
-      - "8090:8090"
-
-  export_trt:
-    build:
-      context: .
-      dockerfile: servers/export_trt/Dockerfile
-    image: ai_stream2_export_trt
-    container_name: ai_stream2_export_trt
-    gpus: all
-    ulimits:
-      core: 0
-    volumes:
-      - *localtime
-      - logs:/root/logs
-      - history:/root/history
-      - models:/root/models
-    ports:
-      - "8092:8092"
-
-  updator:
-    build:
-      context: ./servers/updator
-      dockerfile: Dockerfile
-    image: ai_stream2_updator
-    container_name: ai_stream2_updator
-    ulimits:
-      core: 0
-    volumes:
-      - *localtime
-      - logs:/root/logs
-      - updator:/root/updator
-    ports:
-      - "8095:8095"
 
   registry2:
     image: registry:2
-    container_name: ai_stream2_registry2
+    container_name: "ai_stream2_registry2_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_registry2
     ulimits:
       core: 0
     environment:
@@ -241,12 +184,14 @@ services:
     volumes:
       - *localtime
       - registry2:/var/lib/registry
-    ports:
-      - "5000:5000"
 
   pgweb:
     image: sosedoff/pgweb
-    container_name: ai_stream2_pgweb
+    container_name: "ai_stream2_pgweb_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_pgweb
     ulimits:
       core: 0
     depends_on:
@@ -254,16 +199,18 @@ services:
     command:
       - --url
       - postgres://ai_stream2:88888888@ai_stream2_postgresql:5432/ai_stream2?sslmode=disable
-    ports:
-      - "8081:8081"
 
   beszel_hub:
     image: henrygd/beszel:latest
-    container_name: ai_stream2_beszel_hub
+    container_name: "ai_stream2_beszel_hub_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_beszel_hub
     ulimits:
       core: 0
     environment:
-      APP_URL: http://127.0.0.1:8093
+      APP_URL: http://beszel_hub:8090
       USER_EMAIL: admin@example.com
       USER_PASSWORD: "88888888"
       AUTO_LOGIN: admin@example.com
@@ -271,12 +218,14 @@ services:
     volumes:
       - *localtime
       - beszel_hub:/beszel_data
-    ports:
-      - "8093:8090"
 
   beszel_agent:
     image: henrygd/beszel-agent-nvidia:latest
-    container_name: ai_stream2_beszel_localhost
+    container_name: "ai_stream2_beszel_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_beszel_localhost
     ulimits:
       core: 0
     gpus: all
@@ -287,7 +236,7 @@ services:
     entrypoint: ["/bin/bash", "/agent_start.sh"]
     environment:
       HUB_URL: http://beszel_hub:8090
-      SYSTEM_NAME: localhost
+      SYSTEM_NAME: "${NODE_NAME:?NODE_NAME required}"
       USER_EMAIL: admin@example.com
       USER_PASSWORD: "88888888"
     volumes:
@@ -300,7 +249,11 @@ services:
 
   docker_socket_proxy:
     image: tecnativa/docker-socket-proxy:latest
-    container_name: ai_stream2_docker_socket_proxy
+    container_name: "ai_stream2_docker_socket_proxy_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_docker_socket_proxy
     ulimits:
       core: 0
     logging:
@@ -319,5 +272,3 @@ services:
     volumes:
       - *localtime
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    ports:
-      - "127.0.0.1:2375:2375"

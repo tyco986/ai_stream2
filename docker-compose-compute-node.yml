@@ -3,16 +3,13 @@ name: ai_stream2
 networks:
   default:
     name: ai_stream2
+    external: true
 
 volumes:
   logs:
     name: ai_stream2_logs
   models:
     name: ai_stream2_models
-  tmp:
-    name: ai_stream2_tmp
-  runtime:
-    name: ai_stream2_runtime
   history:
     name: ai_stream2_history
   updator:
@@ -24,33 +21,23 @@ x-localtime: &localtime /etc/localtime:/etc/localtime:ro
 
 services:
   deepstream:
+    profiles: ["image"]
     build:
       context: ./servers/deepstream
       dockerfile: Dockerfile
       target: prod
     image: ai_stream2_deepstream
-    container_name: ai_stream2_deepstream
-    gpus: all
-    ulimits:
-      core: 0
-    environment:
-      GST_PLUGIN_PATH: /opt/nvidia/deepstream/deepstream/lib/gst-plugins
-      OMP_NUM_THREADS: "1"
-      OMP_WAIT_POLICY: PASSIVE
-    volumes:
-      - *localtime
-      - ./attachments:/root/attachments
-      - logs:/root/logs
-      - runtime:/root/runtime
-    ports:
-      - "8094:8094"
 
   export_onnx:
     build:
       context: .
       dockerfile: servers/export_onnx/Dockerfile
     image: ai_stream2_export_onnx
-    container_name: ai_stream2_export_onnx
+    container_name: "ai_stream2_export_onnx_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_export_onnx
     ulimits:
       core: 0
     volumes:
@@ -58,16 +45,17 @@ services:
       - logs:/root/logs
       - history:/root/history
       - models:/root/models
-      - tmp:/root/tmp
-    ports:
-      - "8090:8090"
 
   export_trt:
     build:
       context: .
       dockerfile: servers/export_trt/Dockerfile
     image: ai_stream2_export_trt
-    container_name: ai_stream2_export_trt
+    container_name: "ai_stream2_export_trt_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_export_trt
     gpus: all
     ulimits:
       core: 0
@@ -76,27 +64,31 @@ services:
       - logs:/root/logs
       - history:/root/history
       - models:/root/models
-    ports:
-      - "8092:8092"
 
   updator:
     build:
       context: ./servers/updator
       dockerfile: Dockerfile
     image: ai_stream2_updator
-    container_name: ai_stream2_updator
+    container_name: "ai_stream2_updator_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_updator
     ulimits:
       core: 0
     volumes:
       - *localtime
       - logs:/root/logs
       - updator:/root/updator
-    ports:
-      - "8095:8095"
 
   beszel_agent:
     image: henrygd/beszel-agent-nvidia:latest
-    container_name: ai_stream2_beszel_localhost
+    container_name: "ai_stream2_beszel_compute_${NODE_NAME:?NODE_NAME required}"
+    networks:
+      default:
+        aliases:
+          - ai_stream2_beszel_compute
     ulimits:
       core: 0
     gpus: all
@@ -105,7 +97,7 @@ services:
     entrypoint: ["/bin/bash", "/agent_start.sh"]
     environment:
       HUB_URL: http://beszel_hub:8090
-      SYSTEM_NAME: localhost
+      SYSTEM_NAME: "${NODE_NAME:?NODE_NAME required}-compute"
       USER_EMAIL: admin@example.com
       USER_PASSWORD: "88888888"
     volumes:
