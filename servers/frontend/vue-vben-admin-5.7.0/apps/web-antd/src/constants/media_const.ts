@@ -36,7 +36,7 @@ export const MEDIA_BLOB_TYPES = {
   video: 'video/mp4',
 } as const;
 
-export const MEDIA_TABS = ['pipeline', 'recording', 'upload'] as const;
+export const MEDIA_TABS = ['recording', 'pipeline', 'upload'] as const;
 
 export type MediaTab = (typeof MEDIA_TABS)[number];
 
@@ -44,14 +44,25 @@ export const MEDIA_DEFAULT_TAB: MediaTab = 'recording';
 
 export const MEDIA_ROLE_TABS = {
   debug: MEDIA_TABS,
-  user: ['pipeline', 'recording'],
+  user: ['recording', 'pipeline'],
 } as const satisfies Record<string, readonly MediaTab[]>;
 
 export const MEDIA_PUBLISH_MARKER = '/media/';
 
 export const MEDIA_ZIP_NAME = 'media.zip';
 
+export const MEDIA_IMAGE_TYPE = 'image';
+
 export const MEDIA_VIDEO_TYPE = 'video';
+
+export const MEDIA_DISABLED_BUTTON_CLASS =
+  'disabled:bg-muted! disabled:text-muted-foreground! disabled:opacity-100! disabled:shadow-none!';
+
+export const MEDIA_DISABLED_ICON_CLASS = 'disabled:text-muted-foreground! disabled:opacity-100!';
+
+export const MEDIA_UPLOAD_FILE_FIELD = 'file';
+
+export const MEDIA_UPLOAD_USER_FIELD = 'user_id';
 
 export const MEDIA_FILE_PATHS = {
   pipeline: '/backend/media/pipeline/file',
@@ -114,16 +125,16 @@ export const MEDIA_SELECTION_WIDTH = 40;
 export const MEDIA_VERTICAL_BORDER = true;
 
 const MEDIA_FILE_TOOLBAR_ACTIONS = [
-  { key: 'remove', needsSelection: true },
   { key: 'download', needsSelection: true },
-  { key: 'removeFolder', needsSelection: false },
+  { key: 'remove', needsSelection: true },
   { key: 'downloadFolder', needsSelection: false },
+  { key: 'removeFolder', needsSelection: false },
 ] as const;
 
 const MEDIA_UPLOAD_TOOLBAR_ACTIONS = [
   { key: 'upload', needsSelection: false },
-  { key: 'remove', needsSelection: true },
   { key: 'download', needsSelection: true },
+  { key: 'remove', needsSelection: true },
 ] as const;
 
 export const MEDIA_TOOLBAR_ACTIONS = {

@@ -24,6 +24,7 @@
   "cancel": "Cancel",
   "removeFolders": "Remove {n} folders",
   "downloadFolders": "Download {n} folders",
+  "failed": "{n} failed",
   "tab": {
     "pipeline": "Pipeline",
     "recording": "Recording",

@@ -24,6 +24,7 @@
   "cancel": "取消",
   "removeFolders": "删除 {n} 个目录",
   "downloadFolders": "下载 {n} 个目录",
+  "failed": "{n} 条失败",
   "tab": {
     "pipeline": "Pipeline",
     "recording": "Recording",

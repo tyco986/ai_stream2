@@ -10,7 +10,7 @@ RUN pnpm install
 
 FROM base AS dev
 
-EXPOSE 5173
+EXPOSE 5666
 CMD ["pnpm", "dev:antd"]
 
 
@@ -24,5 +24,5 @@ FROM nginx:stable-alpine AS prod
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/apps/web-antd/dist /usr/share/nginx/html
-EXPOSE 5173
+EXPOSE 5666
 CMD ["nginx", "-g", "daemon off;"]

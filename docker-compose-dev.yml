@@ -115,7 +115,7 @@ services:
       - *localtime
       - ./servers/frontend/vue-vben-admin-5.7.0/apps/web-antd/src:/app/apps/web-antd/src
     ports:
-      - "5173:5173"
+      - "5666:5666"
 
   deepstream:
     build:
