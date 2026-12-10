@@ -134,7 +134,7 @@ services:
     volumes:
       - *localtime
     ports:
-      - "5666:5666"
+      - "5173:5173"
 
   ffmpeg:
     build:

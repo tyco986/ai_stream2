@@ -45,7 +45,7 @@ node_modules/
 # Django
 *.sqlite3
 staticfiles/
-media/
+/media/
 
 # DeepStream runtime data
 
@@ -56,19 +56,19 @@ media/
 *.onnx.data
 # Docker
 *.tar
-packages/
+/packages/
 
 
-models/
+/models/
 /configs/
-history/
-outputs/
-logs/
-events/
-recordings/
-attachments/coco_2017_val/
+/history/
+/outputs/
+/logs/
+/events/
+/recordings/
+/attachments/coco_2017_val/
 # Runtime secrets (vendor private keys, site age keys, postgres data)
-secrets/
-data/
-tmp/
+/secrets/
+/data/
+/tmp/
 /runtime/
