@@ -1,0 +1,15 @@
+{
+  "all": "All",
+  "clean": "Clean",
+  "fullscreen": "Full screen",
+  "layouts": "Layouts",
+  "name": "Name",
+  "namePlaceholder": "Enter a name",
+  "pause": "Pause",
+  "play": "Play",
+  "presets": "Presets",
+  "refresh": "Refresh",
+  "save": "Save",
+  "saveAs": "Save as",
+  "unattach": "Unattach"
+}

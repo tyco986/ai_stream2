@@ -5,10 +5,8 @@
 #include "services/node_service.hpp"
 
 #include <drogon/HttpController.h>
-#include <json/json.h>
 
 #include <functional>
-#include <string>
 
 class NodeController : public drogon::HttpController<NodeController> {
  public:
@@ -20,13 +18,6 @@ class NodeController : public drogon::HttpController<NodeController> {
             std::function<void(const drogon::HttpResponsePtr&)>&& callback);
 
  private:
-  std::string getBeszelToken();
-  Json::Value getBeszelRecords(const std::string& collection, const std::string& query, const std::string& authToken);
-  Json::Value requestBeszel(drogon::HttpMethod method,
-                  const std::string& path,
-                  const std::string& body,
-                  const std::string& authToken);
-
   NodeService service;
   DeviceLogger logger;
 };

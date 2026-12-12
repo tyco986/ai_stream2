@@ -22,6 +22,12 @@ inline const char* PATH_MAP = "/backend/models/map";
 inline const char* PATH_TYPES = "/backend/models/types";
 inline const char* PATH_EXPORT_ONNX = "/ai_stream2/export_onnx/export";
 inline const char* PATH_EXPORT_TRT = "/ai_stream2/export_trt/export";
+inline const char* PATH_EXPORT_ONNX_HEALTH = "/ai_stream2/export_onnx/health";
+inline const char* PATH_EXPORT_TRT_HEALTH = "/ai_stream2/export_trt/health";
+inline const char* EXPORT_ONNX_HOST = "ai_stream2_export_onnx_";
+inline const char* EXPORT_TRT_HOST = "ai_stream2_export_trt_";
+inline const char* COMPUTE_SUFFIX = "-compute";
+inline const double EXPORT_HEALTH_TIMEOUT_SECONDS = 10;
 inline const char* STEP_PACK = "pack";
 inline const char* STEP_ONNX = "onnx";
 inline const char* STEP_TRT = "trt";
@@ -40,6 +46,7 @@ inline const char* KEY_PAGE = "page";
 inline const char* KEY_PAGE_SIZE = "page_size";
 inline const char* KEY_ID = "id";
 inline const char* KEY_NAME = "name";
+inline const char* KEY_NODE = "node";
 inline const char* KEY_TYPE = "type";
 inline const char* KEY_VERSION = "version";
 inline const char* KEY_BATCH_SIZE = "batch_size";
@@ -54,6 +61,8 @@ inline const char* KEY_STATIC_PLUGIN = "static_plugin";
 inline const char* KEY_MAX_DET = "max_det";
 inline const char* KEY_CONF = "conf";
 inline const char* KEY_IOU = "iou";
+inline const char* KEY_WIDTH = "width";
+inline const char* KEY_HEIGHT = "height";
 inline const char* KEY_NUM_CLASS = "num_class";
 inline const char* KEY_CLASSES = "classes";
 inline const char* KEY_SOURCE_SUFFIXES = "source_suffixes";
@@ -90,6 +99,7 @@ inline const char* UPLOAD_DIR = "/root/tmp";
 inline const char* AVAILABLE_BATCH_MODES[] = {"static", "dynamic"};
 inline const char* AVAILABLE_PRECISIONS[] = {"fp16"};
 inline const int AVAILABLE_BATCH_RANGE[] = {1, 128};
+inline const char* VALUE_UNAVAILABLE = "unavailable";
 inline const char* STATUS_NOT_BUILT = "not_built";
 inline const char* STATUS_BUILDING = "building";
 inline const char* STATUS_BUILT = "built";
@@ -98,6 +108,7 @@ inline const char* ERR_IMPORT = "model_err_import";
 inline const char* ERR_NAME = "model_err_name";
 inline const char* ERR_BUILT = "model_err_built";
 inline const char* ERR_OCCUPIED = "model_err_occupied";
+inline const char* ERR_NODE = "model_err_node";
 inline const char* SECTION_EXPORT_ONNX = "export_onnx";
 inline const char* SECTION_EXPORT_TRT = "export_trt";
 inline const char* SECTION_SOURCE_SUFFIXES = "source_suffixes";
@@ -107,6 +118,7 @@ inline Json::Value ROW() {
   Json::Value node;
   node[KEY_ID] = Json::Value();
   node[KEY_NAME] = Json::Value();
+  node[KEY_NODE] = Json::Value();
   node[KEY_TYPE] = Json::Value();
   node[KEY_VERSION] = Json::Value();
   node[KEY_BATCH_SIZE] = 1;
@@ -148,50 +160,50 @@ inline Json::Value BATCH_DATA() {
 inline const char* RECIPE_TEXT = R"({
   "YOLO10-DET": {
     "source_suffixes": [".pt", ".pth"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": [1280, 1280], "640x640": [640, 640], "320x320": [320, 320], "1280x736": [736, 1280], "640x384": [384, 640], "320x192": [192, 320]}, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "640", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "null"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": {"width": 1280, "height": 1280}, "640x640": {"width": 640, "height": 640}, "320x320": {"width": 320, "height": 320}, "1280x736": {"width": 1280, "height": 736}, "640x384": {"width": 640, "height": 384}, "320x192": {"width": 320, "height": 192}}, "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": {"width": 640, "height": 640}, "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "unavailable"},
     "export_trt": {"name": "null", "batch_size": "18", "device": "0", "precision": "fp16", "opt_level": "0"}
   },
   "YOLO11-DET": {
     "source_suffixes": [".pt", ".pth"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": [1280, 1280], "640x640": [640, 640], "320x320": [320, 320], "1280x736": [736, 1280], "640x384": [384, 640], "320x192": [192, 320]}, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "640", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "0.45"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": {"width": 1280, "height": 1280}, "640x640": {"width": 640, "height": 640}, "320x320": {"width": 320, "height": 320}, "1280x736": {"width": 1280, "height": 736}, "640x384": {"width": 640, "height": 384}, "320x192": {"width": 320, "height": 192}}, "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": {"width": 640, "height": 640}, "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "0.45"},
     "export_trt": {"name": "null", "batch_size": "18", "device": "0", "precision": "fp16", "opt_level": "3"}
   },
   "YOLO11-SEG": {
     "source_suffixes": [".pt", ".pth"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": [1280, 1280], "640x640": [640, 640], "320x320": [320, 320], "1280x736": [736, 1280], "640x384": [384, 640], "320x192": [192, 320]}, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "640", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "0.45"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": {"width": 1280, "height": 1280}, "640x640": {"width": 640, "height": 640}, "320x320": {"width": 320, "height": 320}, "1280x736": {"width": 1280, "height": 736}, "640x384": {"width": 640, "height": 384}, "320x192": {"width": 320, "height": 192}}, "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": {"width": 640, "height": 640}, "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "0.45"},
     "export_trt": {"name": "null", "batch_size": "18", "device": "0", "precision": "fp16", "opt_level": "3"}
   },
   "YOLO26-DET": {
     "source_suffixes": [".pt", ".pth"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": [1280, 1280], "640x640": [640, 640], "320x320": [320, 320], "1280x736": [736, 1280], "640x384": [384, 640], "320x192": [192, 320]}, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "640", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "null"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": {"width": 1280, "height": 1280}, "640x640": {"width": 640, "height": 640}, "320x320": {"width": 320, "height": 320}, "1280x736": {"width": 1280, "height": 736}, "640x384": {"width": 640, "height": 384}, "320x192": {"width": 320, "height": 192}}, "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": {"width": 640, "height": 640}, "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "unavailable"},
     "export_trt": {"name": "null", "batch_size": "18", "device": "0", "precision": "fp16", "opt_level": "3"}
   },
   "YOLO26-SEG": {
     "source_suffixes": [".pt", ".pth"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": [1280, 1280], "640x640": [640, 640], "320x320": [320, 320], "1280x736": [736, 1280], "640x384": [384, 640], "320x192": [192, 320]}, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "640", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "null"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": {"width": 1280, "height": 1280}, "640x640": {"width": 640, "height": 640}, "320x320": {"width": 320, "height": 320}, "1280x736": {"width": 1280, "height": 736}, "640x384": {"width": 640, "height": 384}, "320x192": {"width": 320, "height": 192}}, "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": {"width": 640, "height": 640}, "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "unavailable"},
     "export_trt": {"name": "null", "batch_size": "18", "device": "0", "precision": "fp16", "opt_level": "3"}
   },
   "YOLO26-POSE": {
     "source_suffixes": [".pt", ".pth"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": [1280, 1280], "640x640": [640, 640], "320x320": [320, 320], "1280x736": [736, 1280], "640x384": [384, 640], "320x192": [192, 320]}, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "640", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "null"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": {"1280x1280": {"width": 1280, "height": 1280}, "640x640": {"width": 640, "height": 640}, "320x320": {"width": 320, "height": 320}, "1280x736": {"width": 1280, "height": 736}, "640x384": {"width": 640, "height": 384}, "320x192": {"width": 320, "height": 192}}, "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": {"width": 640, "height": 640}, "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "30", "conf": "0.25", "iou": "unavailable"},
     "export_trt": {"name": "null", "batch_size": "18", "device": "0", "precision": "fp16", "opt_level": "3"}
   },
   "STGCNPP": {
     "source_suffixes": [".zip"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": null, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "null", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "null", "conf": "null", "iou": "null"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": "unavailable", "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": "unavailable", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "unavailable", "conf": "unavailable", "iou": "unavailable"},
     "export_trt": {"name": "null", "batch_size": "64", "device": "0", "precision": "fp16", "opt_level": "null"}
   },
   "RTMPOSE": {
     "source_suffixes": [".onnx"],
-    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": null, "opt_level": [0, 1, 2, 3, 4, 5]},
-    "export_onnx": {"name": "null", "size": "null", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "null", "conf": "null", "iou": "null"},
+    "options": {"precision": ["fp16", "fp32"], "batch_mode": ["dynamic", "static"], "size": "unavailable", "opt_level": [0, 1, 2, 3, 4, 5]},
+    "export_onnx": {"name": "null", "size": "unavailable", "opset": "18", "batch_size": "null", "batch_mode": "dynamic", "simplify": "false", "max_det": "unavailable", "conf": "unavailable", "iou": "unavailable"},
     "export_trt": {"name": "null", "batch_size": "64", "device": "0", "precision": "fp16", "opt_level": "null"}
   }
 })";

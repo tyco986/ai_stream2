@@ -67,8 +67,8 @@ def history_data(parts: list[tuple[str, bytes]]) -> bytes:
 class OnnxExportSize(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    height: int = 640
     width: int = 640
+    height: int = 640
 
 
 class OnnxExportConfig(BaseModel):

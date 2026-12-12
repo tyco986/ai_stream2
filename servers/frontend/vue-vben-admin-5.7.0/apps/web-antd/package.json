@@ -43,6 +43,7 @@
     "@vueuse/core": "catalog:",
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",
+    "hls.js": "^1.7.5",
     "pinia": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"

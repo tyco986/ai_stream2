@@ -2,7 +2,11 @@
 
 #include "constants/device_const.hpp"
 
+#include <drogon/HttpClient.h>
+
 #include <map>
+#include <memory>
+#include <stdexcept>
 
 Json::Value NodeService::byte2MB(const Json::Value& bytes) {
   const bool present = bytes.isNumeric();
@@ -110,4 +114,100 @@ Json::Value NodeService::formatNodesInfo(const Json::Value& systems,
     data[id] = node;
   }
   return data;
+}
+
+Json::Value NodeService::list() {
+  const std::string authToken = beszelToken();
+  const Json::Value systems = beszelRecords(device::COLLECTION_SYSTEMS, "", authToken);
+  const Json::Value details = beszelRecords(device::COLLECTION_DETAILS, "", authToken);
+  const Json::Value stats = beszelRecords(device::COLLECTION_STATS, device::STATS_QUERY, authToken);
+  Json::Value data = formatNodesInfo(systems, details, stats);
+  return data;
+}
+
+bool NodeService::hasGpu(const std::string& name) {
+  const Json::Value nodes = list();
+  bool ready = false;
+  for (const auto& id : nodes.getMemberNames()) {
+    const Json::Value& item = nodes[id];
+    const Json::Value system = item.isMember(device::KEY_SYSTEM) ? item[device::KEY_SYSTEM] : Json::Value();
+    const std::string systemName = system.isMember(device::KEY_NAME) && system[device::KEY_NAME].isString()
+        ? system[device::KEY_NAME].asString()
+        : "";
+    const Json::Value gpu = item.isMember(device::KEY_GPU) && item[device::KEY_GPU].isObject()
+        ? item[device::KEY_GPU]
+        : Json::Value(Json::objectValue);
+    ready = ready || (!name.empty() && systemName == name && !gpu.empty());
+  }
+  return ready;
+}
+
+Json::Value NodeService::parseBeszel(const std::string& text) {
+  Json::Value body;
+  Json::CharReaderBuilder builder;
+  std::string errors;
+  const std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
+  const bool parsed = reader->parse(text.data(), text.data() + text.size(), &body, &errors);
+  if (!parsed) {
+    throw std::runtime_error(errors);
+  }
+  return body;
+}
+
+std::string NodeService::beszelToken() {
+  Json::Value payload(Json::objectValue);
+  payload["identity"] = device::HUB_IDENTITY;
+  payload["password"] = device::HUB_PASSWORD;
+  Json::StreamWriterBuilder writer;
+  writer["indentation"] = "";
+  const Json::Value body = requestBeszel(drogon::Post, device::AUTH_PATH, Json::writeString(writer, payload), "");
+  const bool present = body.isMember("token") && body["token"].isString();
+  if (!present) {
+    throw std::runtime_error(device::MSG_LIST_ERROR);
+  }
+  return body["token"].asString();
+}
+
+Json::Value NodeService::requestBeszel(drogon::HttpMethod method,
+                                       const std::string& path,
+                                       const std::string& body,
+                                       const std::string& authToken) {
+  auto client = drogon::HttpClient::newHttpClient(device::HUB_BASE_URL);
+  auto request = drogon::HttpRequest::newHttpRequest();
+  request->setMethod(method);
+  request->setPath(path);
+  if (!authToken.empty()) {
+    request->addHeader("authorization", std::string(device::AUTH_PREFIX) + authToken);
+  }
+  if (!body.empty()) {
+    request->setContentTypeCode(drogon::CT_APPLICATION_JSON);
+    request->setBody(body);
+  }
+  const auto result = client->sendRequest(request, device::REQUEST_TIMEOUT_SECONDS);
+  const bool ok = result.first == drogon::ReqResult::Ok && result.second &&
+                  result.second->statusCode() == drogon::k200OK;
+  if (!ok) {
+    throw std::runtime_error(device::MSG_LIST_ERROR);
+  }
+  return parseBeszel(std::string(result.second->getBody()));
+}
+
+Json::Value NodeService::beszelRecords(const std::string& collection,
+                                       const std::string& query,
+                                       const std::string& authToken) {
+  Json::Value items(Json::arrayValue);
+  int page = 1;
+  int total = 1;
+  while ((page - 1) * device::PAGE_SIZE < total) {
+    const std::string path = std::string(device::RECORDS_PREFIX) + collection + device::RECORDS_SUFFIX +
+                             "?page=" + std::to_string(page) + "&perPage=" + std::to_string(device::PAGE_SIZE) + query;
+    const Json::Value body = requestBeszel(drogon::Get, path, "", authToken);
+    total = body.isMember("totalItems") && body["totalItems"].isNumeric() ? body["totalItems"].asInt() : 0;
+    const Json::Value pageItems = body.isMember("items") && body["items"].isArray() ? body["items"] : Json::Value(Json::arrayValue);
+    for (const auto& item : pageItems) {
+      items.append(item);
+    }
+    page += 1;
+  }
+  return items;
 }

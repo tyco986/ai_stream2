@@ -147,6 +147,7 @@ EXECUTE FUNCTION stream_group_reject_change();
 CREATE TABLE model (
   id UUID PRIMARY KEY,
   name VARCHAR(150) NOT NULL UNIQUE,
+  node TEXT,
   type VARCHAR(16) NOT NULL,
   version VARCHAR(64),
   batch_size INT NOT NULL,

@@ -29,6 +29,7 @@ namespace export_trt {
 inline const char* SRC_PREFIX = "/export_trt";
 inline const char* DES_PREFIX = "/ai_stream2/export_trt";
 inline const char* DES_BASE_URL = "http://ai_stream2_export_trt:8092";
+inline const int PORT = 8092;
 inline const double REQUEST_TIMEOUT_SECONDS = 180;
 
 }
@@ -38,6 +39,7 @@ namespace export_onnx {
 inline const char* SRC_PREFIX = "/export_onnx";
 inline const char* DES_PREFIX = "/ai_stream2/export_onnx";
 inline const char* DES_BASE_URL = "http://ai_stream2_export_onnx:8090";
+inline const int PORT = 8090;
 inline const double REQUEST_TIMEOUT_SECONDS = 180;
 
 }

@@ -77,6 +77,7 @@ void ModelController::create(
   const bool parsed = parser.parse(request) == 0;
   const auto& fields = parser.getParameters();
   const Json::Value name = fields.count(model::KEY_NAME) ? Json::Value(fields.at(model::KEY_NAME)) : Json::Value("");
+  const Json::Value node = fields.count(model::KEY_NODE) ? Json::Value(fields.at(model::KEY_NODE)) : Json::Value("");
   const Json::Value type = fields.count(model::KEY_TYPE) ? Json::Value(fields.at(model::KEY_TYPE)) : Json::Value("");
   const Json::Value batchSize = fields.count(model::KEY_BATCH_SIZE)
       ? Json::Value(std::stoi(fields.at(model::KEY_BATCH_SIZE)))
@@ -99,6 +100,7 @@ void ModelController::create(
     if (parsed) {
       response = http::Response::ok(
           service.create(name,
+                         node,
                          type,
                          batchSize,
                          batchMode,
@@ -113,8 +115,10 @@ void ModelController::create(
     logger.record(request, response, started);
     callback(response);
   } catch (const std::exception& error) {
-    const auto response = http::Response::error(drogon::k500InternalServerError, model::MSG_CREATE_ERROR);
-    logger.record(request, response, started, error.what());
+    const std::string reason = error.what();
+    const char* message = reason == model::ERR_NODE ? model::ERR_NODE : model::MSG_CREATE_ERROR;
+    const auto response = http::Response::error(drogon::k500InternalServerError, message);
+    logger.record(request, response, started, reason);
     callback(response);
   }
 }
@@ -149,6 +153,8 @@ void ModelController::update(
     if (parsed) {
       const Json::Value name =
           fields.count(model::KEY_NAME) ? Json::Value(fields.at(model::KEY_NAME)) : Json::Value();
+      const Json::Value node =
+          fields.count(model::KEY_NODE) ? Json::Value(fields.at(model::KEY_NODE)) : Json::Value();
       const Json::Value type =
           fields.count(model::KEY_TYPE) ? Json::Value(fields.at(model::KEY_TYPE)) : Json::Value();
       const Json::Value batchSize = fields.count(model::KEY_BATCH_SIZE)
@@ -169,6 +175,7 @@ void ModelController::update(
       response = http::Response::ok(
           service.update(model_id,
                          name,
+                         node,
                          type,
                          batchSize,
                          batchMode,
@@ -183,7 +190,7 @@ void ModelController::update(
   } catch (const std::exception& error) {
     const std::string reason = error.what();
     const bool conflict = reason == model::ERR_BUILDING || reason == model::ERR_BUILT;
-    const char* message = reason == model::ERR_BUILT ? model::ERR_BUILT : model::MSG_UPDATE_ERROR;
+    const char* message = reason == model::ERR_BUILT ? model::ERR_BUILT : reason == model::ERR_NODE ? model::ERR_NODE : model::MSG_UPDATE_ERROR;
     response = http::Response::error(conflict ? drogon::k409Conflict : drogon::k500InternalServerError, message);
     errorText = error.what();
   }
@@ -281,6 +288,7 @@ drogon::Task<drogon::HttpResponsePtr> ModelController::build(drogon::HttpRequest
   Json::Value steps(Json::objectValue);
   bool building = false;
   try {
+    const ExportTarget target = service.exportTarget(model_id);
     const BuildStart recipes = service.buildStart(model_id);
     building = true;
     const std::string sourcePath = service.get(model_id)[model::KEY_SOURCE_PATH].asString();
@@ -294,7 +302,7 @@ drogon::Task<drogon::HttpResponsePtr> ModelController::build(drogon::HttpRequest
       onnxRequest->setBody(zip2Multipart(source.filename().string(), zip2Bytes(sourcePath)) +
                              yaml2Multipart(recipes.exportOnnx));
     }
-    auto onnxClient = drogon::HttpClient::newHttpClient(export_onnx::DES_BASE_URL);
+    auto onnxClient = drogon::HttpClient::newHttpClient(target.onnx);
     drogon::HttpResponsePtr onnxResponse;
     {
       StepSpan span(steps, model::STEP_ONNX);
@@ -310,7 +318,7 @@ drogon::Task<drogon::HttpResponsePtr> ModelController::build(drogon::HttpRequest
     trtRequest->setPath(model::PATH_EXPORT_TRT);
     trtRequest->setContentTypeString(model::MULTIPART_CONTENT_TYPE);
     trtRequest->setBody(zip2Multipart(onnx.fileName, onnx.fileContent) + yaml2Multipart(recipes.exportTrt));
-    auto trtClient = drogon::HttpClient::newHttpClient(export_trt::DES_BASE_URL);
+    auto trtClient = drogon::HttpClient::newHttpClient(target.trt);
     drogon::HttpResponsePtr trtResponse;
     {
       StepSpan span(steps, model::STEP_TRT);
@@ -327,11 +335,12 @@ drogon::Task<drogon::HttpResponsePtr> ModelController::build(drogon::HttpRequest
   } catch (const std::exception& error) {
     const std::string reason = error.what();
     const bool conflict = reason == model::ERR_BUILDING;
+    const bool missingNode = reason == model::ERR_NODE;
     if (building) {
       service.buildEnd(model_id, Json::Value());
     }
     response = http::Response::error(conflict ? drogon::k409Conflict : drogon::k500InternalServerError,
-                                     conflict ? model::ERR_BUILDING : model::MSG_BUILD_ERROR);
+                                     conflict ? model::ERR_BUILDING : missingNode ? model::ERR_NODE : model::MSG_BUILD_ERROR);
     errorText = reason;
   }
   logger.record(request, response, started, errorText, steps);

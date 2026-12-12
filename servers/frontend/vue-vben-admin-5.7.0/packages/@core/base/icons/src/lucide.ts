@@ -28,6 +28,7 @@ export {
   CornerDownLeft,
   Download,
   Ellipsis,
+  EllipsisVertical,
   Eraser,
   Expand,
   ExternalLink,

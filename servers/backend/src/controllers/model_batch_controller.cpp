@@ -58,6 +58,7 @@ void ModelBatchController::batchCreate(
     try {
       data[model::KEY_UPDATED_ROWS].append(service.create(
           item.get(model::KEY_NAME, Json::Value()),
+          item.get(model::KEY_NODE, Json::Value()),
           item.get(model::KEY_TYPE, Json::Value()),
           item.get(model::KEY_BATCH_SIZE, Json::Value()),
           item.get(model::KEY_BATCH_MODE, Json::Value()),
@@ -89,6 +90,7 @@ drogon::Task<drogon::HttpResponsePtr> ModelBatchController::batchBuild(drogon::H
       const std::string modelId = node.asString();
       bool building = false;
       try {
+        const ExportTarget target = service.exportTarget(modelId);
         const BuildStart recipes = service.buildStart(modelId);
         building = true;
         const std::string sourcePath = service.get(modelId)[model::KEY_SOURCE_PATH].asString();
@@ -99,7 +101,7 @@ drogon::Task<drogon::HttpResponsePtr> ModelBatchController::batchBuild(drogon::H
         onnxRequest->setContentTypeString(model::MULTIPART_CONTENT_TYPE);
         onnxRequest->setBody(zip2Multipart(source.filename().string(), zip2Bytes(sourcePath)) +
                               yaml2Multipart(recipes.exportOnnx));
-        auto onnxClient = drogon::HttpClient::newHttpClient(export_onnx::DES_BASE_URL);
+        auto onnxClient = drogon::HttpClient::newHttpClient(target.onnx);
         const auto onnxResponse = co_await onnxClient->sendRequestCoro(onnxRequest, export_onnx::REQUEST_TIMEOUT_SECONDS);
         const bool onnxOk = onnxResponse->statusCode() >= drogon::k200OK && onnxResponse->statusCode() < drogon::k300MultipleChoices;
         if (!onnxOk) {
@@ -111,7 +113,7 @@ drogon::Task<drogon::HttpResponsePtr> ModelBatchController::batchBuild(drogon::H
         trtRequest->setPath(model::PATH_EXPORT_TRT);
         trtRequest->setContentTypeString(model::MULTIPART_CONTENT_TYPE);
         trtRequest->setBody(zip2Multipart(onnx.fileName, onnx.fileContent) + yaml2Multipart(recipes.exportTrt));
-        auto trtClient = drogon::HttpClient::newHttpClient(export_trt::DES_BASE_URL);
+        auto trtClient = drogon::HttpClient::newHttpClient(target.trt);
         const auto trtResponse = co_await trtClient->sendRequestCoro(trtRequest, export_trt::REQUEST_TIMEOUT_SECONDS);
         const bool trtOk = trtResponse->statusCode() >= drogon::k200OK && trtResponse->statusCode() < drogon::k300MultipleChoices;
         if (!trtOk) {

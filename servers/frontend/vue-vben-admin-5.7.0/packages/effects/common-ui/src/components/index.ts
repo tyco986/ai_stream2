@@ -24,6 +24,7 @@ export {
   VbenCollapsibleParams,
   VbenContextMenu,
   VbenCountToAnimator,
+  VbenDropdownMenu,
   VbenFullScreen,
   VbenIconButton,
   VbenInputPassword,
@@ -38,5 +39,6 @@ export type {
   CollapsibleParamSchema,
   CollapsibleParamsProps,
   FlattenedItem,
+  VbenDropdownMenuItem,
 } from '@vben-core/shadcn-ui';
 export { globalShareState } from '@vben-core/shared/global-state';

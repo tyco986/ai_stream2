@@ -1,3 +1,31 @@
+.vxe-grid-cell-disabled {
+  background-color: hsl(var(--muted));
+  cursor: default;
+}
+
+.vxe-grid-cell-disabled .ant-input,
+.vxe-grid-cell-disabled .ant-input-affix-wrapper,
+.vxe-grid-cell-disabled .ant-select,
+.vxe-grid-cell-disabled .ant-select-selector {
+  background: transparent !important;
+  box-shadow: none !important;
+  caret-color: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: default !important;
+  pointer-events: none;
+}
+
+.vxe-grid-cell-disabled .ant-input::placeholder,
+.vxe-grid-cell-disabled .ant-select-selection-placeholder {
+  color: transparent !important;
+}
+
+.vxe-grid-cell-disabled .ant-input-clear-icon,
+.vxe-grid-cell-disabled .ant-select-arrow,
+.vxe-grid-cell-disabled .ant-select-clear {
+  visibility: hidden;
+}
+
 .vxe-grid-cell-invalid {
   background-color: hsl(var(--destructive) / 15%);
 }

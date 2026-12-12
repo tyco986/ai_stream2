@@ -22,6 +22,11 @@ export default defineConfig(async () => {
             changeOrigin: true,
             target: 'http://ai_stream2_backend:8001',
           },
+          '/hls': {
+            changeOrigin: true,
+            rewrite: (path) => path.replace(/^\/hls/, ''),
+            target: 'http://ai_stream2_mediamtx:8888',
+          },
         },
       },
     },

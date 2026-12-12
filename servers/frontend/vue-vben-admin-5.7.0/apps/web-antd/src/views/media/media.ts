@@ -68,7 +68,7 @@ export const mediaFolderOptions = (tab: MediaTab, rows: MediaFolderRow[]) => [
   ...rows.map((row) => ({ label: row.name, value: mediaFolderValue(tab, row) })),
 ];
 
-export const mediaPopupContainer = (node: HTMLElement) => node.parentElement ?? document.body;
+export const mediaPopupContainer = () => document.body;
 
 export const mediaFilterSchema = (tab: MediaTab, rows: MediaFolderRow[]): VbenFormSchema[] => [
   {

@@ -4,7 +4,7 @@
 
 JSON 成功外壳：`{success, message, data}`。新建与更新是 multipart 表单字段，不是 JSON body。
 
-模型对象键：`id`、`name`、`type`、`version`、`batch_size`、`batch_mode`、`input_tensors`、`output_tensors`、`precision`、`opt_level`、`device`、`workspace`、`static_plugin`、`max_det`、`conf`、`iou`、`num_class`、`classes`、`source_path`、`source_name`、`engine_name`、`status`（`not_built` | `building` | `built`）、`built_at`、`trt_version`、`ever_built`。`engine_path` 只在库内，接口不返回。
+模型对象键：`id`、`name`、`node`、`type`、`version`、`batch_size`、`batch_mode`、`input_tensors`、`output_tensors`、`precision`、`opt_level`、`device`、`workspace`、`static_plugin`、`max_det`、`conf`、`iou`、`num_class`、`classes`、`source_path`、`source_name`、`engine_name`、`status`（`not_built` | `building` | `built`）、`built_at`、`trt_version`、`ever_built`。`engine_path` 只在库内，接口不返回。`node` 是 Beszel 的 `system.name`，导入的引擎可以为空。
 
 `type`：`YOLO10-DET`、`YOLO11-DET`、`YOLO11-SEG`、`YOLO26-DET`、`YOLO26-SEG`、`YOLO26-POSE`、`STGCNPP`、`RTMPOSE`。`batch_mode`：`static` | `dynamic`。`precision`：`fp16`。`batch_size`：1–128。
 
@@ -15,7 +15,7 @@ JSON 成功外壳：`{success, message, data}`。新建与更新是 multipart �
 | 方法 | 路径 | 入参键 | 出参键（`data`） | 功能 |
 |------|------|--------|------------------|------|
 | `GET` | `/backend/models` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
-| `POST` | `/backend/models` | multipart：`name`、`type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou` | 模型对象 | 新建记录，不含权重 |
+| `POST` | `/backend/models` | multipart：`name`、`node`、`type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou` | 模型对象 | 新建记录，不含权重 |
 | `GET` | `/backend/models/map` | query：`columns` | `{列: {值: id}}` | 允许列 `name` |
 | `GET` | `/backend/models/types` | 无 | `{类型名: 默认值}` | 创建弹窗的类型与默认值 |
 | `POST` | `/backend/models/import` | multipart 字段 `file`（可多个 zip） | 批量结果 | 导入已构建引擎包 |
@@ -42,9 +42,9 @@ JSON 成功外壳：`{success, message, data}`。新建与更新是 multipart �
 
 ### POST `/backend/models`
 
-multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`precision`。省略时：`device` = `0`，`workspace` = `8192`，`status` = `not_built`，`ever_built` = `false`，`opt_level` / `max_det` / `conf` / `iou` / 张量 / 路径 / 时间为 `null`。非法类型、模式、精度或 batch 时 `500`，`Failed to create model`。表单解析失败 `400`。
+multipart 表单。必填：`name`、`node`、`type`、`batch_size`、`batch_mode`、`precision`。`node` 必须是当前 `GET /backend/nodes` 里某个 `system.name`，且该节点 `gpu` 不是 `{}`，否则 `500`，`model_err_node`。省略时：`device` = `0`，`workspace` = `8192`，`status` = `not_built`，`ever_built` = `false`，`opt_level` / `max_det` / `conf` / `iou` / 张量 / 路径 / 时间为 `null`。非法类型、模式、精度或 batch 时 `500`，`Failed to create model`。表单解析失败 `400`。
 
-入参：`name`、`type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou`。
+入参：`name`、`node`、`type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou`。
 
 出参 `data`：模型对象。`message`：`Created model`。
 
@@ -60,7 +60,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 入参：无。
 
-出参 `data`：键为 `RECIPES` 中的类型名。值的键：`batch_size`、`batch_mode`、`precision`、`device`、`opt_level`、`max_det`、`conf`、`iou`、`source_suffixes`、`options`。`options` 原样取自该类型 recipe，供创建模型时选择 `precision`、`batch_mode`、`size`、`opt_level`。`batch_size`、`precision`、`device`、`opt_level` 取自该类型 `export_trt` recipe；`max_det`、`conf`、`iou` 取自 `export_onnx` recipe。recipe 中的 `null` 出参为 JSON `null`。`batch_mode` 固定为 `dynamic`。`source_suffixes` 为该类型允许的源文件后缀数组。`message`：`model_types_ok`。失败 `500`，`model_types_error`。
+出参 `data`：键为 `RECIPES` 中的类型名。值的键：`batch_size`、`batch_mode`、`precision`、`device`、`opt_level`、`max_det`、`conf`、`iou`、`source_suffixes`、`options`。`options` 原样取自该类型 recipe，供创建模型时选择 `precision`、`batch_mode`、`size`、`opt_level`。`size` 每个档位是 `{width, height}`，该类型没有尺寸输入时为 `"unavailable"`。`batch_size`、`precision`、`device`、`opt_level` 取自该类型 `export_trt` recipe；`max_det`、`conf`、`iou` 取自 `export_onnx` recipe。recipe 中的 `null` 出参为 JSON `null`。recipe 中的 `unavailable` 原样返回，表示该类型没有这一项。`batch_mode` 固定为 `dynamic`。`source_suffixes` 为该类型允许的源文件后缀数组。`message`：`model_types_ok`。失败 `500`，`model_types_error`。
 
 ### POST `/backend/models/import`
 
@@ -78,7 +78,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 ### PATCH `/backend/models/{model_id}`
 
-未传字段保持原值。`status` 为 `building` 或 `built` 时，改 `type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou` 返回 `409`。构建中 message 为 `Failed to update model`；已构建 message 为 `Partial modification is allowed for a built model`。只改 `name` 允许。构建参数变化时清空 `version`、`num_class`、`classes`、`built_at`、`engine_path`、`engine_name`、`trt_version`。`source_path`、`source_name` 保留。
+未传字段保持原值。`status` 为 `building` 或 `built` 时，改 `node`、`type`、`batch_size`、`batch_mode`、`precision`、`opt_level`、`device`、`max_det`、`conf`、`iou` 返回 `409`。构建中 message 为 `Failed to update model`；已构建 message 为 `Partial modification is allowed for a built model`。只改 `name` 允许。传入的 `node` 与新建同样必须是当前有显卡的节点，否则 `500`，`model_err_node`。构建参数变化时清空 `version`、`num_class`、`classes`、`built_at`、`engine_path`、`engine_name`、`trt_version`。`source_path`、`source_name` 保留。
 
 入参：与新建相同，均可省略。
 
@@ -102,7 +102,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 ### POST `/backend/models/{model_id}/build`
 
-须已有 `source_path` 且当前不是 `building`，否则 `500`（已在构建时 `409`，`model is building`）。先把 `status` 写成 `building`，再把源文件与 recipe yaml 交给 `POST /ai_stream2/export_onnx/export`，再把 onnx 结果交给 `POST /ai_stream2/export_trt/export`。两段 yaml 的 `name` 写成当前模型名，导出 zip 与 `meta.json` 的 `name` 都用它。成功写回张量、类别、`engine_path`（backend 保存到 `/root/models/engine/<zip>`）、`source_path`、`source_name`、`engine_name`（后三者取自 `export_trt` 的 `data`）、`status=built`、`built_at`、`trt_version`、`ever_built=true`。中途失败会结束构建状态。
+须已有 `source_path` 且当前不是 `building`，否则 `500`（已在构建时 `409`，`model is building`）。`node` 取自该模型记录，不另传入。写入 `building` 之前，`node` 必须仍是当前有显卡的节点，并且 `GET http://ai_stream2_export_onnx_${NODE_NAME}:8090/ai_stream2/export_onnx/health` 与 `GET http://ai_stream2_export_trt_${NODE_NAME}:8092/ai_stream2/export_trt/health` 都成功。计算节点的 `system.name` 以 `-compute` 结尾，拼容器名时去掉该后缀。任一不满足则 `500`，`model_err_node`，状态保持不变。通过后把源文件与 recipe yaml 交给该节点的 `POST /ai_stream2/export_onnx/export`，再把 onnx 结果交给该节点的 `POST /ai_stream2/export_trt/export`。两段 yaml 的 `name` 写成当前模型名，导出 zip 与 `meta.json` 的 `name` 都用它。成功写回张量、类别、`engine_path`（backend 保存到 `/root/models/engine/<zip>`）、`source_path`、`source_name`、`engine_name`（后三者取自 `export_trt` 的 `data`）、`status=built`、`built_at`、`trt_version`、`ever_built=true`。中途失败会结束构建状态。
 
 入参：path `model_id`。
 
@@ -116,7 +116,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 ### POST `/backend/models/batch/create`
 
-入参 JSON：`items`，元素字段同单条新建（`name`、`type`、`batch_size`、`batch_mode`、`precision`，以及可省略的 `opt_level`、`device`、`max_det`、`conf`、`iou`）。没有 `items` 时当作空数组。省略字段的默认值与单条新建相同。非法或重名进 `failed_rows`（原请求行）。
+入参 JSON：`items`，元素字段同单条新建（`name`、`node`、`type`、`batch_size`、`batch_mode`、`precision`，以及可省略的 `opt_level`、`device`、`max_det`、`conf`、`iou`）。没有 `items` 时当作空数组。省略字段的默认值与单条新建相同。`node` 不合法、非法或重名进 `failed_rows`（原请求行）。
 
 成功进 `updated_rows`（模型对象）。`message`：`model_create_ok`。
 
@@ -124,7 +124,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 
 入参：`ids`。
 
-逐条走与单条 build 相同的导出链。成功进 `updated_rows`（模型对象），失败进 `failed_rows`（`{id}`）。`message`：`Built model`。
+逐条走与单条 build 相同的导出链，节点同样取自各模型记录。成功进 `updated_rows`（模型对象），失败进 `failed_rows`（`{id}`）。`message`：`Built model`。
 
 ### POST `/backend/models/batch/status`
 
@@ -148,6 +148,7 @@ multipart 表单。必填：`name`、`type`、`batch_size`、`batch_mode`、`pre
 |----|------|--------|------|
 | `id` | UUID | 无（插入用 `gen_random_uuid()`） | PRIMARY KEY |
 | `name` | VARCHAR(150) | 无 | NOT NULL，UNIQUE |
+| `node` | TEXT | `NULL` | 可空。Beszel `system.name` |
 | `type` | VARCHAR(16) | 无 | NOT NULL |
 | `version` | VARCHAR(64) | `NULL` | 可空 |
 | `batch_size` | INT | 无 | NOT NULL |

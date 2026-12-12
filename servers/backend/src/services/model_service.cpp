@@ -3,7 +3,10 @@
 #include "error_tracer/sql.hpp"
 
 #include "constants/model_const.hpp"
+#include "constants/proxy_const.hpp"
 #include "services/utils/searcher.hpp"
+
+#include <drogon/HttpClient.h>
 
 #include <filesystem>
 #include <fstream>
@@ -18,12 +21,13 @@ ModelService::ModelService(drogon::orm::DbClientPtr dbClient) : dbClient(std::mo
 Json::Value ModelService::list(const std::string& search, int page, long pageSize) {
   const long offset = static_cast<long>(page - 1) * pageSize;
   const std::string columns =
-      "id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
+      "id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
       "opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built ";
   const std::string match = Searcher::clause(
       {"id",
        "name",
+       "node",
        "type",
        "version",
        "batch_size",
@@ -64,7 +68,7 @@ Json::Value ModelService::list(const std::string& search, int page, long pageSiz
 
 Json::Value ModelService::get(const std::string& modelId) {
   const auto rows = Sql::sync({}, dbClient, 
-      "SELECT id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, "
+      "SELECT id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, "
       "precision, opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built "
       "FROM model WHERE id = $1::uuid",
@@ -84,7 +88,7 @@ Json::Value ModelService::remove(const std::string& modelId) {
   }
   const auto rows = Sql::sync({}, dbClient, 
       "DELETE FROM model WHERE id = $1::uuid AND status <> $2 "
-      "RETURNING id::text AS id, name, type, version, batch_size, batch_mode, "
+      "RETURNING id::text AS id, name, node, type, version, batch_size, batch_mode, "
       "input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, "
       "precision, opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_path, engine_name, status, built_at, trt_version, ever_built",
@@ -102,6 +106,7 @@ Json::Value ModelService::remove(const std::string& modelId) {
 
 Json::Value ModelService::update(const std::string& modelId,
                                   const Json::Value& nameValue,
+                                  const Json::Value& nodeValue,
                                   const Json::Value& typeValue,
                                   const Json::Value& batchSizeValue,
                                   const Json::Value& batchModeValue,
@@ -113,6 +118,7 @@ Json::Value ModelService::update(const std::string& modelId,
                                   const Json::Value& iouValue) {
   const Json::Value current = get(modelId);
   const Json::Value name = nameValue.isNull() ? current[model::KEY_NAME] : nameValue;
+  const Json::Value node = nodeValue.isNull() ? current[model::KEY_NODE] : nodeValue;
   const Json::Value type = typeValue.isNull() ? current[model::KEY_TYPE] : typeValue;
   const Json::Value batchSize = batchSizeValue.isNull() ? current[model::KEY_BATCH_SIZE] : batchSizeValue;
   const Json::Value batchMode = batchModeValue.isNull() ? current[model::KEY_BATCH_MODE] : batchModeValue;
@@ -122,7 +128,12 @@ Json::Value ModelService::update(const std::string& modelId,
   const Json::Value maxDet = maxDetValue.isNull() ? current[model::KEY_MAX_DET] : maxDetValue;
   const Json::Value conf = confValue.isNull() ? current[model::KEY_CONF] : confValue;
   const Json::Value iou = iouValue.isNull() ? current[model::KEY_IOU] : iouValue;
-  const bool changed = type != current[model::KEY_TYPE] || batchSize != current[model::KEY_BATCH_SIZE] ||
+  const bool nodeChanged = node != current[model::KEY_NODE];
+  const std::string nodeText = node.isString() ? node.asString() : "";
+  if (nodeChanged && !nodes.hasGpu(nodeText)) {
+    throw std::runtime_error(model::ERR_NODE);
+  }
+  const bool changed = nodeChanged || type != current[model::KEY_TYPE] || batchSize != current[model::KEY_BATCH_SIZE] ||
       batchMode != current[model::KEY_BATCH_MODE] || precision != current[model::KEY_PRECISION] ||
       optLevel != current[model::KEY_OPT_LEVEL] || device != current[model::KEY_DEVICE] ||
       maxDet != current[model::KEY_MAX_DET] || conf != current[model::KEY_CONF] || iou != current[model::KEY_IOU];
@@ -136,6 +147,7 @@ Json::Value ModelService::update(const std::string& modelId,
   }
   Json::Value row = current;
   row[model::KEY_NAME] = name;
+  row[model::KEY_NODE] = node;
   row[model::KEY_TYPE] = type;
   row[model::KEY_BATCH_SIZE] = batchSize;
   row[model::KEY_BATCH_MODE] = batchMode;
@@ -150,11 +162,11 @@ Json::Value ModelService::update(const std::string& modelId,
   row[model::KEY_CLASSES] = changed ? Json::Value() : current[model::KEY_CLASSES];
   row[model::KEY_BUILT_AT] = changed ? Json::Value() : current[model::KEY_BUILT_AT];
   const char* columns =
-      "id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
+      "id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
       "opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built";
   const auto rows = Sql::sync({}, dbClient, 
-      std::string("UPDATE model SET name = $1, type = $2, batch_size = $3, batch_mode = $4, precision = $5, "
+      std::string("UPDATE model SET name = $1, node = NULLIF($19, ''), type = $2, batch_size = $3, batch_mode = $4, precision = $5, "
                   "source_path = COALESCE(NULLIF($6, ''), source_path), "
                   "version = CASE WHEN $7 THEN NULL ELSE version END, "
                   "num_class = CASE WHEN $7 THEN NULL ELSE num_class END, "
@@ -186,12 +198,54 @@ Json::Value ModelService::update(const std::string& modelId,
       row[model::KEY_OPT_LEVEL].isNull() ? "" : std::to_string(row[model::KEY_OPT_LEVEL].asInt()),
       row[model::KEY_DEVICE].asInt(),
       row[model::KEY_WORKSPACE].asInt(),
-      row[model::KEY_STATIC_PLUGIN].isNull() ? "" : row[model::KEY_STATIC_PLUGIN].asString());
+      row[model::KEY_STATIC_PLUGIN].isNull() ? "" : row[model::KEY_STATIC_PLUGIN].asString(),
+      row[model::KEY_NODE].isString() ? row[model::KEY_NODE].asString() : "");
   if (rows.empty()) {
     throw std::runtime_error("model not updated");
   }
   Json::Value data = row2json(rows[0]);
   return data;
+}
+
+std::string ModelService::computeName(const std::string& systemName) {
+  const std::string suffix = model::COMPUTE_SUFFIX;
+  const bool compute = systemName.size() >= suffix.size() &&
+      systemName.compare(systemName.size() - suffix.size(), suffix.size(), suffix) == 0;
+  const std::string name = compute ? systemName.substr(0, systemName.size() - suffix.size()) : systemName;
+  return name;
+}
+
+std::string ModelService::exportBase(const std::string& host, int port) {
+  const std::string base = "http://" + host + ":" + std::to_string(port);
+  return base;
+}
+
+void ModelService::exportReachable(const std::string& base, const char* path) {
+  auto client = drogon::HttpClient::newHttpClient(base);
+  auto request = drogon::HttpRequest::newHttpRequest();
+  request->setMethod(drogon::Get);
+  request->setPath(path);
+  const auto result = client->sendRequest(request, model::EXPORT_HEALTH_TIMEOUT_SECONDS);
+  const bool ok = result.first == drogon::ReqResult::Ok && result.second &&
+                  result.second->statusCode() == drogon::k200OK;
+  if (!ok) {
+    throw std::runtime_error(model::ERR_NODE);
+  }
+}
+
+ExportTarget ModelService::exportTarget(const std::string& modelId) {
+  const Json::Value current = get(modelId);
+  const std::string systemName = current[model::KEY_NODE].isString() ? current[model::KEY_NODE].asString() : "";
+  if (!nodes.hasGpu(systemName)) {
+    throw std::runtime_error(model::ERR_NODE);
+  }
+  const std::string host = computeName(systemName);
+  ExportTarget target;
+  target.onnx = exportBase(std::string(model::EXPORT_ONNX_HOST) + host, export_onnx::PORT);
+  target.trt = exportBase(std::string(model::EXPORT_TRT_HOST) + host, export_trt::PORT);
+  exportReachable(target.onnx, model::PATH_EXPORT_ONNX_HEALTH);
+  exportReachable(target.trt, model::PATH_EXPORT_TRT_HEALTH);
+  return target;
 }
 
 BuildStart ModelService::buildStart(const std::string& modelId) {
@@ -295,7 +349,7 @@ Json::Value ModelService::buildEnd(const std::string& modelId,
                                      const std::string& fileName,
                                      const std::string& fileContent) {
   const char* columns =
-      "id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, "
+      "id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, "
       "output_tensors::text AS output_tensors, precision, opt_level, device, workspace, static_plugin, max_det, "
       "conf, iou, num_class, classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built";
   Json::Value row;
@@ -393,11 +447,23 @@ bool ModelService::uploadCheck(const std::string& path) {
   return accepted;
 }
 
+std::string ModelService::yamlObject(const std::string& name, const Json::Value& object) {
+  const char* keys[] = {model::KEY_WIDTH, model::KEY_HEIGHT};
+  std::string text = name + ":\n";
+  for (const char* key : keys) {
+    const Json::Value& value = object[key];
+    text += value.isIntegral() ? "  " + std::string(key) + ": " + std::to_string(value.asInt()) + "\n" : "";
+  }
+  return text;
+}
+
 std::string ModelService::json2yaml(const Json::Value& fields) {
   std::string text;
   for (const auto& name : fields.getMemberNames()) {
-    const std::string value = fields[name].asString();
-    text += value == "null" ? "" : name + ": " + value + "\n";
+    const Json::Value& field = fields[name];
+    const std::string scalar = field.isString() ? field.asString() : "";
+    text += field.isString() && scalar != "null" && scalar != model::VALUE_UNAVAILABLE ? name + ": " + scalar + "\n" : "";
+    text += field.isObject() ? yamlObject(name, field) : "";
   }
   return text;
 }
@@ -409,10 +475,12 @@ std::string ModelService::recipeField(const std::string& type, const char* secti
 }
 
 Json::Value ModelService::recipeNumber(const std::string& text) {
-  Json::Value value;
-  if (text != "null" && !text.empty()) {
-    value = text.find('.') == std::string::npos ? Json::Value(std::stoi(text)) : Json::Value(std::stod(text));
-  }
+  const bool number = text != "null" && text != model::VALUE_UNAVAILABLE && !text.empty();
+  const Json::Value value = text == model::VALUE_UNAVAILABLE
+      ? Json::Value(text)
+      : number
+          ? text.find('.') == std::string::npos ? Json::Value(std::stoi(text)) : Json::Value(std::stod(text))
+          : Json::Value();
   return value;
 }
 
@@ -491,7 +559,7 @@ Json::Value ModelService::upload(const std::string& modelId,
     std::filesystem::remove(oldSource);
   }
   const char* columns =
-      "id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
+      "id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
       "opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built";
   const auto rows = Sql::sync({}, dbClient, 
@@ -509,7 +577,7 @@ Json::Value ModelService::upload(const std::string& modelId,
 Json::Value ModelService::importModel(const std::vector<ImportFile>& files) {
   Json::Value data = model::BATCH_DATA();
   const char* columns =
-      "id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
+      "id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
       "opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built";
   std::filesystem::create_directories(model::ENGINE_DIR);
@@ -661,6 +729,7 @@ bool ModelService::importCheck(const std::string& bytes, Json::Value& meta) {
 }
 
 Json::Value ModelService::create(const Json::Value& name,
+                                  const Json::Value& node,
                                   const Json::Value& type,
                                   const Json::Value& batchSize,
                                   const Json::Value& batchMode,
@@ -671,11 +740,16 @@ Json::Value ModelService::create(const Json::Value& name,
                                   const Json::Value& conf,
                                   const Json::Value& iou) {
   const Json::Value defaults = model::ROW();
+  const std::string nodeText = node.isString() ? node.asString() : "";
   if (!createCheck(name.asString(), type.asString(), batchSize.asInt(), batchMode.asString(), precision.asString())) {
     throw std::runtime_error("invalid model");
   }
+  if (!nodes.hasGpu(nodeText)) {
+    throw std::runtime_error(model::ERR_NODE);
+  }
   Json::Value data = defaults;
   data[model::KEY_NAME] = name;
+  data[model::KEY_NODE] = nodeText;
   data[model::KEY_TYPE] = type;
   data[model::KEY_BATCH_SIZE] = batchSize;
   data[model::KEY_BATCH_MODE] = batchMode;
@@ -686,14 +760,14 @@ Json::Value ModelService::create(const Json::Value& name,
   data[model::KEY_CONF] = conf.isNull() ? defaults[model::KEY_CONF] : conf;
   data[model::KEY_IOU] = iou.isNull() ? defaults[model::KEY_IOU] : iou;
   const char* columns =
-      "id::text AS id, name, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
+      "id::text AS id, name, node, type, version, batch_size, batch_mode, input_tensors::text AS input_tensors, output_tensors::text AS output_tensors, precision, "
       "opt_level, device, workspace, static_plugin, max_det, conf, iou, num_class, "
       "classes::text AS classes, source_path, source_name, engine_name, status, built_at, trt_version, ever_built";
   const auto rows = Sql::sync({}, dbClient, 
-      std::string("INSERT INTO model (id, name, type, batch_size, batch_mode, precision, status, source_path, "
+      std::string("INSERT INTO model (id, name, node, type, batch_size, batch_mode, precision, status, source_path, "
                   "max_det, conf, iou, input_tensors, output_tensors, opt_level, device, workspace, "
                   "static_plugin, ever_built) "
-                  "VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, NULLIF($7, ''), "
+                  "VALUES (gen_random_uuid(), $1, $18, $2, $3, $4, $5, $6, NULLIF($7, ''), "
                   "NULLIF($8, '')::int, NULLIF($9, '')::numeric(4, 2), NULLIF($10, '')::numeric(4, 2), "
                   "NULLIF($11, '')::jsonb, NULLIF($12, '')::jsonb, NULLIF($13, '')::int, $14, $15, NULLIF($16, ''), $17) "
                   "RETURNING ") +
@@ -714,7 +788,8 @@ Json::Value ModelService::create(const Json::Value& name,
       data[model::KEY_DEVICE].asInt(),
       data[model::KEY_WORKSPACE].asInt(),
       data[model::KEY_STATIC_PLUGIN].isNull() ? "" : data[model::KEY_STATIC_PLUGIN].asString(),
-      data[model::KEY_EVER_BUILT].asBool());
+      data[model::KEY_EVER_BUILT].asBool(),
+      data[model::KEY_NODE].asString());
   if (rows.empty()) {
     throw std::runtime_error("model not created");
   }
@@ -767,6 +842,7 @@ Json::Value ModelService::row2json(const drogon::orm::Row& row) {
   Json::Value node;
   node[model::KEY_ID] = row["id"].as<std::string>();
   node[model::KEY_NAME] = row["name"].as<std::string>();
+  node[model::KEY_NODE] = row["node"].isNull() ? Json::Value() : row["node"].as<std::string>();
   node[model::KEY_TYPE] = row["type"].as<std::string>();
   node[model::KEY_VERSION] = row["version"].isNull() ? Json::Value() : row["version"].as<std::string>();
   node[model::KEY_BATCH_SIZE] = row["batch_size"].as<int>();
