@@ -15,12 +15,14 @@ volumes:
     name: ai_stream2_beszel_hub
   beszel_agent:
     name: ai_stream2_beszel_agent
+  frontend_node_modules:
+    name: ai_stream2_frontend_node_modules
 
 x-localtime: &localtime /etc/localtime:/etc/localtime:ro
 
 services:
   postgresql:
-    image: postgres:15
+    image: ${POSTGRES_IMAGE:?}
     container_name: ai_stream2_postgresql
     ulimits:
       core: 0
@@ -40,7 +42,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7-alpine
+    image: ${REDIS_IMAGE:?}
     container_name: ai_stream2_redis
     ulimits:
       core: 0
@@ -51,21 +53,21 @@ services:
     volumes:
       - *localtime
       - redis:/data
-      - ./logs:/logs
-      - ./servers/redis/scripts/stream_log.sh:/stream_log.sh:ro
+      - ../logs:/logs
+      - ../servers/redis/scripts/stream_log.sh:/stream_log.sh:ro
     ports:
       - "6379:6379"
 
   mediamtx:
-    image: bluenviron/mediamtx:1.17.1
+    image: ${MEDIAMTX_IMAGE:?}
     container_name: ai_stream2_mediamtx
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./servers/mediamtx/configs/mediamtx_dev.yml:/mediamtx.yml:ro
-      - ./logs:/logs
-      - ./recordings:/recordings
+      - ../servers/mediamtx/configs/mediamtx_dev.yml:/mediamtx.yml:ro
+      - ../logs:/logs
+      - ../recordings:/recordings
     ports:
       - "8554:8554"
       - "8889:8889"
@@ -76,9 +78,11 @@ services:
 
   backend:
     build:
-      context: .
+      context: ..
       dockerfile: servers/backend/Dockerfile
       target: dev
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_backend
     container_name: ai_stream2_backend
     ulimits:
@@ -86,42 +90,57 @@ services:
     depends_on:
       - postgresql
       - redis
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
     environment:
       PROJECT_NAME: ai_stream2
     volumes:
       - *localtime
-      - ./servers/backend/config.json:/app/config.json
-      - ./servers/backend/locales:/app/locales
-      - ./servers/backend/src/db/migrations:/app/migrations
-      - ./logs:/root/logs
-      - ./models:/root/models
-      - ./media:/root/media
-      - ./history:/root/history
-      - ./events:/root/events
-      - ./configs:/root/configs
+      - ../servers/backend:/src
+      - ../servers/backend/config.json:/app/config.json
+      - ../servers/backend/locales:/app/locales
+      - ../servers/backend/src/db/migrations:/app/migrations
+      - ../logs:/root/logs
+      - ../models:/root/models
+      - ../media:/root/media
+      - ../history:/root/history
+      - ../events:/root/events
+      - ../configs:/root/configs
 
   frontend:
     build:
-      context: ./servers/frontend
+      context: ../servers/frontend
       dockerfile: Dockerfile
       target: dev
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:?}
+        NGINX_IMAGE: ${NGINX_IMAGE:?}
     image: ai_stream2_frontend_dev
     container_name: ai_stream2_frontend
+    depends_on:
+      backend:
+        condition: service_healthy
     environment:
       CI: "true"
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./servers/frontend/vue-vben-admin-5.7.0/apps/web-antd/src:/app/apps/web-antd/src
+      - ../servers/frontend/vue-vben-admin-5.7.0:/app
+      - frontend_node_modules:/app/node_modules
     ports:
       - "5666:5666"
 
   deepstream:
     build:
-      context: ./servers/deepstream
+      context: ../servers/deepstream
       dockerfile: Dockerfile
       target: prod
+      args:
+        DEEPSTREAM_IMAGE: ${DEEPSTREAM_IMAGE:?}
     image: ai_stream2_deepstream
     container_name: ai_stream2_deepstream
     gpus: all
@@ -137,18 +156,20 @@ services:
       OMP_WAIT_POLICY: PASSIVE
     volumes:
       - *localtime
-      - ./models:/root/models
-      - ./history:/root/history
-      - ./logs:/root/logs
-      - ./attachments:/root/attachments
-      - ./media:/root/media
+      - ../models:/root/models
+      - ../history:/root/history
+      - ../logs:/root/logs
+      - ../attachments:/root/attachments
+      - ../media:/root/media
     ports:
       - "8094:8094"
 
   ffmpeg:
     build:
-      context: ./servers/ffmpeg
+      context: ../servers/ffmpeg
       dockerfile: Dockerfile
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_ffmpeg
     container_name: ai_stream2_ffmpeg
     ulimits:
@@ -160,41 +181,47 @@ services:
 
   generator:
     build:
-      context: ./servers/generator
+      context: ../servers/generator
       dockerfile: Dockerfile
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_generator
     container_name: ai_stream2_generator
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./logs:/root/logs
-      - ./history:/root/history
-      - ./media:/root/media
-      - ./runtime:/root/runtime
+      - ../logs:/root/logs
+      - ../history:/root/history
+      - ../media:/root/media
+      - ../runtime:/root/runtime
     ports:
       - "8091:8091"
 
   export_onnx:
     build:
-      context: .
+      context: ..
       dockerfile: servers/export_onnx/Dockerfile
+      args:
+        ULTRALYTICS_IMAGE: ${ULTRALYTICS_IMAGE:?}
     image: ai_stream2_export_onnx
     container_name: ai_stream2_export_onnx
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./logs:/root/logs
-      - ./history:/root/history
-      - ./models:/root/models
+      - ../logs:/root/logs
+      - ../history:/root/history
+      - ../models:/root/models
     ports:
       - "8090:8090"
 
   export_trt:
     build:
-      context: .
+      context: ..
       dockerfile: servers/export_trt/Dockerfile
+      args:
+        DEEPSTREAM_IMAGE: ${DEEPSTREAM_IMAGE:?}
     image: ai_stream2_export_trt
     container_name: ai_stream2_export_trt
     gpus: all
@@ -202,29 +229,31 @@ services:
       core: 0
     volumes:
       - *localtime
-      - ./logs:/root/logs
-      - ./history:/root/history
-      - ./models:/root/models
+      - ../logs:/root/logs
+      - ../history:/root/history
+      - ../models:/root/models
     ports:
       - "8092:8092"
 
   updator:
     build:
-      context: ./servers/updator
+      context: ../servers/updator
       dockerfile: Dockerfile
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_updator
     container_name: ai_stream2_updator
     ulimits:
       core: 0
     volumes:
       - *localtime
-      - ./logs:/root/logs
-      - ./servers/updator/output:/root/updator
+      - ../logs:/root/logs
+      - ../servers/updator/output:/root/updator
     ports:
       - "8095:8095"
 
   registry2:
-    image: registry:2
+    image: ${REGISTRY_IMAGE:?}
     container_name: ai_stream2_registry2
     ulimits:
       core: 0
@@ -237,7 +266,7 @@ services:
       - "5000:5000"
 
   pgweb:
-    image: sosedoff/pgweb
+    image: ${PGWEB_IMAGE:?}
     container_name: ai_stream2_pgweb
     ulimits:
       core: 0
@@ -251,7 +280,7 @@ services:
       - "8081:8081"
 
   beszel_hub:
-    image: henrygd/beszel:latest
+    image: ${BESZEL_IMAGE:?}
     container_name: ai_stream2_beszel_hub
     ulimits:
       core: 0
@@ -268,7 +297,7 @@ services:
       - "8093:8090"
 
   beszel_agent:
-    image: henrygd/beszel-agent-nvidia:latest
+    image: ${BESZEL_AGENT_IMAGE:?}
     container_name: ai_stream2_beszel_localhost
     ulimits:
       core: 0
@@ -285,14 +314,14 @@ services:
       USER_PASSWORD: "88888888"
     volumes:
       - *localtime
-      - ./servers/beszel/scripts/5_agent_start.sh:/agent_start.sh:ro
+      - ../servers/beszel/scripts/5_agent_start.sh:/agent_start.sh:ro
       - beszel_agent:/var/lib/beszel-agent
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /dev:/dev
       - /sys:/sys:ro
 
   docker_socket_proxy:
-    image: tecnativa/docker-socket-proxy:latest
+    image: ${DOCKER_SOCKET_PROXY_IMAGE:?}
     container_name: ai_stream2_docker_socket_proxy
     ulimits:
       core: 0

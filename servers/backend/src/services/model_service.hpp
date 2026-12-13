@@ -71,7 +71,6 @@ class ModelService {
                      const Json::Value& iou);
 
  private:
-  std::string computeName(const std::string& systemName);
   std::string exportBase(const std::string& host, int port);
   void exportReachable(const std::string& base, const char* path);
   bool createCheck(const std::string& name,

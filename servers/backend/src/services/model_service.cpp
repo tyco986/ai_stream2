@@ -207,14 +207,6 @@ Json::Value ModelService::update(const std::string& modelId,
   return data;
 }
 
-std::string ModelService::computeName(const std::string& systemName) {
-  const std::string suffix = model::COMPUTE_SUFFIX;
-  const bool compute = systemName.size() >= suffix.size() &&
-      systemName.compare(systemName.size() - suffix.size(), suffix.size(), suffix) == 0;
-  const std::string name = compute ? systemName.substr(0, systemName.size() - suffix.size()) : systemName;
-  return name;
-}
-
 std::string ModelService::exportBase(const std::string& host, int port) {
   const std::string base = "http://" + host + ":" + std::to_string(port);
   return base;
@@ -239,7 +231,10 @@ ExportTarget ModelService::exportTarget(const std::string& modelId) {
   if (!nodes.hasGpu(systemName)) {
     throw std::runtime_error(model::ERR_NODE);
   }
-  const std::string host = computeName(systemName);
+  const std::string suffix = model::COMPUTE_SUFFIX;
+  const bool compute = systemName.size() >= suffix.size() &&
+      systemName.compare(systemName.size() - suffix.size(), suffix.size(), suffix) == 0;
+  const std::string host = compute ? systemName.substr(0, systemName.size() - suffix.size()) : systemName;
   ExportTarget target;
   target.onnx = exportBase(std::string(model::EXPORT_ONNX_HOST) + host, export_onnx::PORT);
   target.trt = exportBase(std::string(model::EXPORT_TRT_HOST) + host, export_trt::PORT);

@@ -16,6 +16,8 @@ export const LOG_REDIS_PAGE = 'redis';
 
 export const LOG_DATE_FORMAT = 'YYYY-MM-DD';
 
+export const LOG_TS_DISPLAY_LENGTH = 19;
+
 export const LOG_TREE_WIDTH = 168;
 
 export const LOG_DATE_WIDTH = 160;
@@ -35,6 +37,10 @@ export const LOG_ENTRY_ICON = 'lucide:scroll-text';
 export const LOG_ENTRY_ENABLED_CLASS = 'text-success';
 
 export const LOG_DETAIL_ICON = 'lucide:file-json';
+
+export const LOG_DETAIL_EMPTY_CLASS = 'text-muted-foreground';
+
+export const LOG_ENABLE_CLASS = 'bg-success text-white hover:bg-success/90';
 
 export const LOG_SWITCH_DISABLED_CLASS =
   'disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground';
@@ -60,15 +66,16 @@ export const LOG_DETAIL_MODAL_PLACEMENT = {
 } as const satisfies ModalPlacement;
 
 export const LOG_HTTP_COLUMN_SPECS = {
-  ts: { min: 160, percent: 16 },
+  ts: { min: 160, percent: 12 },
   code: { min: 64, percent: 8 },
   method: { min: 72, percent: 8 },
-  url: { min: 180, percent: 28 },
+  url: { min: 180, percent: 24 },
   latency: { min: 108, percent: 8 },
   input: { min: 56, percent: 8 },
   output: { min: 56, percent: 8 },
   steps: { min: 56, percent: 8 },
   header: { min: 56, percent: 8 },
+  error: { min: 56, percent: 8 },
 } as const satisfies Record<string, ColumnWidthSpec>;
 
 export const LOG_HTTP_COLUMNS_ALIGN = {
@@ -81,6 +88,7 @@ export const LOG_HTTP_COLUMNS_ALIGN = {
   output: { align: 'center', headerAlign: 'center' },
   steps: { align: 'center', headerAlign: 'center' },
   header: { align: 'center', headerAlign: 'center' },
+  error: { align: 'center', headerAlign: 'center' },
 } as const;
 
 export const LOG_REDIS_COLUMN_SPECS = {

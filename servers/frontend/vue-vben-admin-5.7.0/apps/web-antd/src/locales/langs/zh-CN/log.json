@@ -9,6 +9,7 @@
   "steps": "Steps",
   "latency": "Latency (ms)",
   "header": "Header",
+  "error": "Error",
   "topic": "Topic",
   "payload": "Payload",
   "enable": "Enable",

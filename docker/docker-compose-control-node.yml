@@ -38,7 +38,7 @@ x-localtime: &localtime /etc/localtime:/etc/localtime:ro
 
 services:
   postgresql:
-    image: postgres:15
+    image: ${POSTGRES_IMAGE:?}
     container_name: "ai_stream2_postgresql_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -53,9 +53,14 @@ services:
     volumes:
       - *localtime
       - postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_stream2 -d ai_stream2"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
 
   redis:
-    image: redis:7-alpine
+    image: ${REDIS_IMAGE:?}
     container_name: "ai_stream2_redis_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -71,10 +76,10 @@ services:
       - *localtime
       - redis:/data
       - logs:/logs
-      - ./servers/redis/scripts/stream_log.sh:/stream_log.sh:ro
+      - ../servers/redis/scripts/stream_log.sh:/stream_log.sh:ro
 
   mediamtx:
-    image: bluenviron/mediamtx:1.17.1
+    image: ${MEDIAMTX_IMAGE:?}
     container_name: "ai_stream2_mediamtx_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -84,15 +89,17 @@ services:
       core: 0
     volumes:
       - *localtime
-      - ./servers/mediamtx/configs/mediamtx_prod.yml:/mediamtx.yml:ro
+      - ../servers/mediamtx/configs/mediamtx_prod.yml:/mediamtx.yml:ro
       - logs:/logs
       - recordings:/recordings
 
   backend:
     build:
-      context: .
+      context: ..
       dockerfile: servers/backend/Dockerfile
       target: prod
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_backend
     container_name: "ai_stream2_backend_${NODE_NAME:?NODE_NAME required}"
     networks:
@@ -104,13 +111,18 @@ services:
     depends_on:
       - postgresql
       - redis
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
     environment:
       PROJECT_NAME: ai_stream2
     volumes:
       - *localtime
-      - ./servers/backend/config.json:/app/config.json
-      - ./servers/backend/locales:/app/locales
-      - ./servers/backend/src/db/migrations:/app/migrations
+      - ../servers/backend/config.json:/app/config.json
+      - ../servers/backend/locales:/app/locales
+      - ../servers/backend/src/db/migrations:/app/migrations
       - logs:/root/logs
       - models:/root/models
       - media:/root/media
@@ -120,11 +132,17 @@ services:
 
   frontend:
     build:
-      context: ./servers/frontend
+      context: ../servers/frontend
       dockerfile: Dockerfile
       target: prod
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:?}
+        NGINX_IMAGE: ${NGINX_IMAGE:?}
     image: ai_stream2_frontend
     container_name: "ai_stream2_frontend_${NODE_NAME:?NODE_NAME required}"
+    depends_on:
+      backend:
+        condition: service_healthy
     networks:
       default:
         aliases:
@@ -138,8 +156,10 @@ services:
 
   ffmpeg:
     build:
-      context: ./servers/ffmpeg
+      context: ../servers/ffmpeg
       dockerfile: Dockerfile
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_ffmpeg
     container_name: "ai_stream2_ffmpeg_${NODE_NAME:?NODE_NAME required}"
     networks:
@@ -153,8 +173,10 @@ services:
 
   generator:
     build:
-      context: ./servers/generator
+      context: ../servers/generator
       dockerfile: Dockerfile
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_generator
     container_name: "ai_stream2_generator_${NODE_NAME:?NODE_NAME required}"
     networks:
@@ -171,7 +193,7 @@ services:
       - runtime:/root/runtime
 
   registry2:
-    image: registry:2
+    image: ${REGISTRY_IMAGE:?}
     container_name: "ai_stream2_registry2_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -186,7 +208,7 @@ services:
       - registry2:/var/lib/registry
 
   pgweb:
-    image: sosedoff/pgweb
+    image: ${PGWEB_IMAGE:?}
     container_name: "ai_stream2_pgweb_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -195,13 +217,14 @@ services:
     ulimits:
       core: 0
     depends_on:
-      - postgresql
+      postgresql:
+        condition: service_healthy
     command:
       - --url
       - postgres://ai_stream2:88888888@ai_stream2_postgresql:5432/ai_stream2?sslmode=disable
 
   beszel_hub:
-    image: henrygd/beszel:latest
+    image: ${BESZEL_IMAGE:?}
     container_name: "ai_stream2_beszel_hub_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -220,7 +243,7 @@ services:
       - beszel_hub:/beszel_data
 
   beszel_agent:
-    image: henrygd/beszel-agent-nvidia:latest
+    image: ${BESZEL_AGENT_IMAGE:?}
     container_name: "ai_stream2_beszel_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -241,14 +264,14 @@ services:
       USER_PASSWORD: "88888888"
     volumes:
       - *localtime
-      - ./servers/beszel/scripts/5_agent_start.sh:/agent_start.sh:ro
+      - ../servers/beszel/scripts/5_agent_start.sh:/agent_start.sh:ro
       - beszel_agent:/var/lib/beszel-agent
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /dev:/dev
       - /sys:/sys:ro
 
   docker_socket_proxy:
-    image: tecnativa/docker-socket-proxy:latest
+    image: ${DOCKER_SOCKET_PROXY_IMAGE:?}
     container_name: "ai_stream2_docker_socket_proxy_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:

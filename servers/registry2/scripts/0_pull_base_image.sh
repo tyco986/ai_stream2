@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Run from project root.
 set -euo pipefail
 
-docker pull registry:2
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${REGISTRY_IMAGE}"

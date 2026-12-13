@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-docker pull redis:7-alpine
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${REDIS_IMAGE}"

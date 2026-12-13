@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "services/node_service.hpp"
+
 class PipelineService {
  public:
   explicit PipelineService(drogon::orm::DbClientPtr dbClient);
@@ -23,18 +25,23 @@ class PipelineService {
   std::string createStart(const Json::Value& input);
   Json::Value assembleInput(Json::Value input);
   Json::Value addOutput(Json::Value input, const std::string& name);
+  void requireNode(const std::string& systemName);
+  void requireModels(const Json::Value& input, const std::string& systemName);
+  std::string dockerSocketProxyURL(const std::string& systemName);
   Json::Value createEnd(const Json::Value& status,
                         const Json::Value& configPath,
                         const Json::Value& name,
                         const Json::Value& type,
-                        const Json::Value& input);
+                        const Json::Value& input,
+                        const Json::Value& node);
   Json::Value setConfigPath(const std::string& pipelineId, const std::string& configPath);
   Json::Value update(const std::string& pipelineId,
                         const Json::Value& status,
                         const Json::Value& configPath,
                         const Json::Value& name,
                         const Json::Value& type,
-                        const Json::Value& input);
+                        const Json::Value& input,
+                        const Json::Value& node);
   Json::Value remove(const std::string& pipelineId);
   Json::Value setStatus(const std::string& pipelineId, const std::string& status);
   Json::Value probe(const std::string& pipelineId,
@@ -59,6 +66,6 @@ class PipelineService {
   void expandAnalyzer(Json::Value& source, int index, Json::Value& analyzer);
   bool reserveOutputDirectory(const std::filesystem::path& path);
   void removeArtifact(const drogon::orm::Row& row);
-
   drogon::orm::DbClientPtr dbClient;
+  NodeService nodes;
 };

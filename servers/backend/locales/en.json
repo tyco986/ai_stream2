@@ -98,6 +98,7 @@
   "pipeline_create_error": "Failed to create pipeline",
   "pipeline_create_ok": "Created pipeline",
   "pipeline_err_busy": "Pipeline is running",
+  "pipeline_err_node": "Node is unavailable",
   "pipeline_get_error": "Failed to load pipeline",
   "pipeline_get_ok": "Loaded pipeline",
   "pipeline_gie_create_error": "Failed to create gie",

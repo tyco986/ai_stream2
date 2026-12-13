@@ -17,7 +17,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -212,33 +211,56 @@ drogon::Task<Json::Value> PipelineController::postGenerate(const std::string& na
   co_return data;
 }
 
-std::string PipelineController::hostBind(const std::string& dir) {
-  std::ifstream mounts(pipeline::MOUNTINFO_PATH);
-  std::string host;
-  std::string line;
-  while (std::getline(mounts, line)) {
-    std::istringstream row(line);
-    std::string mountId;
-    std::string parent;
-    std::string device;
-    std::string root;
-    std::string point;
-    row >> mountId >> parent >> device >> root >> point;
-    const bool matched = point == dir || point.rfind(dir + "/", 0) == 0;
-    const std::size_t extra = matched ? point.size() - dir.size() : 0;
-    const bool usable = matched && root.size() >= extra;
-    host = usable ? root.substr(0, root.size() - extra) : host;
-  }
-  if (host.empty()) {
-    throw std::runtime_error(dir + " mount missing");
-  }
-  return host + ":" + dir;
+std::string PipelineController::volumeBind(const char* volume, const char* dir) {
+  const std::string bind = std::string(volume) + ":" + dir;
+  return bind;
 }
 
-drogon::Task<bool> PipelineController::runDeepstreamContainer(const std::string& containerName,
+drogon::Task<void> PipelineController::dropContainer(const std::string& dockerSocketProxyURL, const std::string& containerName) {
+  auto docker = drogon::HttpClient::newHttpClient(dockerSocketProxyURL);
+  auto inspectRequest = drogon::HttpRequest::newHttpRequest();
+  inspectRequest->setMethod(drogon::Get);
+  inspectRequest->setPath("/containers/" + containerName + pipeline::DOCKER_JSON_PATH);
+  const auto inspected = co_await docker->sendRequestCoro(inspectRequest, pipeline::DOCKER_TIMEOUT_SECONDS);
+  const bool exists = inspected->statusCode() == drogon::k200OK;
+  const bool known = exists || inspected->statusCode() == drogon::k404NotFound;
+  if (!known) {
+    throw std::runtime_error("remove failed");
+  }
+  if (exists) {
+    auto stopRequest = drogon::HttpRequest::newHttpRequest();
+    stopRequest->setMethod(drogon::Post);
+    stopRequest->setPath("/containers/" + containerName + pipeline::DOCKER_STOP_PATH);
+    const auto stopped = co_await docker->sendRequestCoro(stopRequest, pipeline::DOCKER_TIMEOUT_SECONDS);
+    const bool stoppedOk = stopped->statusCode() == drogon::k204NoContent || stopped->statusCode() == drogon::k304NotModified;
+    if (!stoppedOk) {
+      throw std::runtime_error("remove failed");
+    }
+    auto deleteRequest = drogon::HttpRequest::newHttpRequest();
+    deleteRequest->setMethod(drogon::Delete);
+    deleteRequest->setPath("/containers/" + containerName);
+    const auto deleted = co_await docker->sendRequestCoro(deleteRequest, pipeline::DOCKER_TIMEOUT_SECONDS);
+    if (deleted->statusCode() != drogon::k204NoContent) {
+      throw std::runtime_error("remove failed");
+    }
+  }
+  co_return;
+}
+
+drogon::Task<bool> PipelineController::runDeepstreamContainer(const std::string& dockerSocketProxyURL,
+                                                                       const std::string& containerName,
                                                                        const std::string& pipelineName,
                                                                        Json::Value& steps) {
-  auto docker = drogon::HttpClient::newHttpClient(pipeline::DOCKER_BASE_URL);
+  auto docker = drogon::HttpClient::newHttpClient(dockerSocketProxyURL);
+  {
+    auto infoRequest = drogon::HttpRequest::newHttpRequest();
+    infoRequest->setMethod(drogon::Get);
+    infoRequest->setPath(pipeline::DOCKER_INFO_PATH);
+    const auto info = co_await docker->sendRequestCoro(infoRequest, pipeline::DOCKER_TIMEOUT_SECONDS);
+    if (info->statusCode() != drogon::k200OK) {
+      throw std::runtime_error(pipeline::ERR_NODE);
+    }
+  }
   const std::string baseUrl = "http://" + containerName + ":" + std::to_string(pipeline::DEEPSTREAM_PORT);
   drogon::HttpResponsePtr inspected;
   {
@@ -283,9 +305,9 @@ drogon::Task<bool> PipelineController::runDeepstreamContainer(const std::string&
     body["Cmd"][1] = pipelineName;
     body["HostConfig"]["NetworkMode"] = pipeline::DOCKER_NETWORK;
     body["HostConfig"]["Runtime"] = pipeline::DOCKER_RUNTIME;
-    body["HostConfig"]["Binds"][0] = hostBind(pipeline::LOGS_DIR);
-    body["HostConfig"]["Binds"][1] = hostBind(pipeline::MEDIA_DIR);
-    body["HostConfig"]["Binds"][2] = hostBind(pipeline::EVENT_DIR);
+    body["HostConfig"]["Binds"][0] = volumeBind(pipeline::VOLUME_LOGS, pipeline::LOGS_DIR);
+    body["HostConfig"]["Binds"][1] = volumeBind(pipeline::VOLUME_MEDIA, pipeline::MEDIA_DIR);
+    body["HostConfig"]["Binds"][2] = volumeBind(pipeline::VOLUME_EVENTS, pipeline::EVENT_DIR);
     body["HostConfig"]["Binds"][3] = pipeline::LOCALTIME_BIND;
     body["HostConfig"]["DeviceRequests"][0] = gpu;
     auto createRequest = drogon::HttpRequest::newHttpJsonRequest(body);
@@ -417,10 +439,12 @@ drogon::Task<drogon::HttpResponsePtr> PipelineController::create(drogon::HttpReq
                                                     Json::Value(""),
                                                     body[pipeline::KEY_NAME],
                                                     body[pipeline::KEY_TYPE],
-                                                    body[pipeline::KEY_INPUT]),
+                                                    body[pipeline::KEY_INPUT],
+                                                    body[pipeline::KEY_NODE]),
                                   pipeline::MSG_CREATE_OK);
   } catch (const std::exception& error) {
-    response = http::Response::error(drogon::k500InternalServerError, pipeline::MSG_CREATE_ERROR);
+    const bool node = std::string(error.what()) == pipeline::ERR_NODE;
+    response = http::Response::error(drogon::k500InternalServerError, node ? pipeline::ERR_NODE : pipeline::MSG_CREATE_ERROR);
     errorText = error.what();
   }
   logger.record(request, response, started, errorText);
@@ -462,17 +486,31 @@ drogon::Task<drogon::HttpResponsePtr> PipelineController::update(drogon::HttpReq
       throw std::runtime_error("invalid pipeline");
     }
     const Json::Value configPath = current[pipeline::KEY_CONFIG_PATH].isString() ? current[pipeline::KEY_CONFIG_PATH] : Json::Value("");
+    const Json::Value node = body.isMember(pipeline::KEY_NODE) ? body[pipeline::KEY_NODE] : Json::Value();
+    const Json::Value keptNode = node.isNull() ? current[pipeline::KEY_NODE] : node;
+    const bool nodeChanged = keptNode != current[pipeline::KEY_NODE];
+    const Json::Value nextName = body.isMember(pipeline::KEY_NAME) ? body[pipeline::KEY_NAME] : current[pipeline::KEY_NAME];
+    const bool nameChanged = nextName != current[pipeline::KEY_NAME];
+    const std::string oldNode = current[pipeline::KEY_NODE].isString() ? current[pipeline::KEY_NODE].asString() : "";
+    if (nodeChanged) {
+      service.requireNode(keptNode.isString() ? keptNode.asString() : "");
+    }
+    if ((nodeChanged || nameChanged) && !oldNode.empty()) {
+      co_await dropContainer(service.dockerSocketProxyURL(oldNode), containerName);
+    }
     response = http::Response::ok(service.update(pipeline_id,
                                                     Json::Value(pipeline::STATUS_STOPPED),
                                                     configPath,
                                                     body[pipeline::KEY_NAME],
                                                     body[pipeline::KEY_TYPE],
-                                                    body[pipeline::KEY_INPUT]),
+                                                    body[pipeline::KEY_INPUT],
+                                                    node),
                                   pipeline::MSG_UPDATE_OK);
   } catch (const std::exception& error) {
     const bool conflict = std::string(error.what()) == pipeline::ERR_BUSY;
+    const bool node = std::string(error.what()) == pipeline::ERR_NODE;
     response = http::Response::error(conflict ? drogon::k409Conflict : drogon::k500InternalServerError,
-                                     conflict ? pipeline::ERR_BUSY : pipeline::MSG_UPDATE_ERROR);
+                                     conflict ? pipeline::ERR_BUSY : node ? pipeline::ERR_NODE : pipeline::MSG_UPDATE_ERROR);
     errorText = error.what();
   }
   logger.record(request, response, started, errorText);
@@ -493,6 +531,9 @@ drogon::Task<drogon::HttpResponsePtr> PipelineController::start(drogon::HttpRequ
     if (starting) {
       throw std::runtime_error(pipeline::ERR_BUSY);
     }
+    const std::string node = current[pipeline::KEY_NODE].isString() ? current[pipeline::KEY_NODE].asString() : "";
+    service.requireNode(node);
+    service.requireModels(current[pipeline::KEY_INPUT], node);
     service.setStatus(pipeline_id, pipeline::STATUS_STARTING);
     std::string configPath;
     try {
@@ -511,10 +552,11 @@ drogon::Task<drogon::HttpResponsePtr> PipelineController::start(drogon::HttpRequ
     Redis::shared().watch(current[pipeline::KEY_NAME].asString());
     bool up = false;
     try {
-      up = co_await runDeepstreamContainer(containerName, current[pipeline::KEY_NAME].asString(), steps);
+      up = co_await runDeepstreamContainer(service.dockerSocketProxyURL(node), containerName, current[pipeline::KEY_NAME].asString(), steps);
     } catch (const std::exception& error) {
       const bool busy = std::string(error.what()) == pipeline::ERR_BUSY;
-      if (busy) {
+      const bool missingNode = std::string(error.what()) == pipeline::ERR_NODE;
+      if (busy || missingNode) {
         service.setStatus(pipeline_id, previous);
         throw;
       }
@@ -543,8 +585,9 @@ drogon::Task<drogon::HttpResponsePtr> PipelineController::start(drogon::HttpRequ
     response = http::Response::ok(data, pipeline::MSG_START_OK);
   } catch (const std::exception& error) {
     const bool conflict = std::string(error.what()) == pipeline::ERR_BUSY;
+    const bool node = std::string(error.what()) == pipeline::ERR_NODE;
     response = http::Response::error(conflict ? drogon::k409Conflict : drogon::k500InternalServerError,
-                                     conflict ? pipeline::ERR_BUSY : pipeline::MSG_START_ERROR);
+                                     conflict ? pipeline::ERR_BUSY : node ? pipeline::ERR_NODE : pipeline::MSG_START_ERROR);
     errorText = error.what();
   }
   logger.record(request, response, started, errorText, steps);
@@ -687,7 +730,8 @@ drogon::Task<drogon::HttpResponsePtr> PipelineController::remove(drogon::HttpReq
   try {
     const Json::Value current = service.get(pipeline_id);
     const std::string containerName = std::string(pipeline::CONTAINER_PREFIX) + current[pipeline::KEY_NAME].asString();
-    auto docker = drogon::HttpClient::newHttpClient(pipeline::DOCKER_BASE_URL);
+    const std::string node = current[pipeline::KEY_NODE].isString() ? current[pipeline::KEY_NODE].asString() : "";
+    auto docker = drogon::HttpClient::newHttpClient(service.dockerSocketProxyURL(node));
     drogon::HttpResponsePtr inspected;
     {
       StepSpan span(steps, pipeline::STEP_INSPECT);

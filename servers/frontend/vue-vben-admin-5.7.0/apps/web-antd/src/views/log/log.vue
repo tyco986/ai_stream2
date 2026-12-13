@@ -14,12 +14,14 @@ import { disableLogs, enableLogs, getLoggers, getLogs, removeLogs, statusLogs } 
 import {
   LOG_DATE_FORMAT,
   LOG_DATE_WIDTH,
+  LOG_DETAIL_EMPTY_CLASS,
   LOG_DETAIL_ICON,
   LOG_MODAL_PLACEMENT,
   LOG_MODAL_PREFIX,
   LOG_MODAL_WIDTH,
   LOG_POPUP_Z_INDEX,
   LOG_REDIS_PAGE,
+  LOG_ENABLE_CLASS,
   LOG_SWITCH_DISABLED_CLASS,
   LOG_TOOLBAR_ACTIONS,
   LOG_TREE_WIDTH,
@@ -31,6 +33,7 @@ import { gridContentElement } from '#/utils/vxeGrid/gridContentElement';
 
 import {
   logDateToday,
+  logDetailEmpty,
   logEnabled,
   logGridColumns,
   logGridOptions,
@@ -121,7 +124,7 @@ const toolbarDisabled = (key: (typeof LOG_TOOLBAR_ACTIONS)[number]['key']) =>
 const toolbarClass = (key: (typeof LOG_TOOLBAR_ACTIONS)[number]['key']) =>
   ({
     disable: LOG_SWITCH_DISABLED_CLASS,
-    enable: LOG_SWITCH_DISABLED_CLASS,
+    enable: `${LOG_ENABLE_CLASS} ${LOG_SWITCH_DISABLED_CLASS}`,
     refresh: '',
     remove: '',
     removeAll: '',
@@ -223,8 +226,16 @@ watch([windowWidth, windowHeight], () => {
             />
           </template>
           <template #detail="{ column, row }">
-            <VbenIconButton :tooltip="$t(`log.${column.field}`)" @click="openDetail(column.field, row[column.field])">
-              <IconifyIcon class="size-4 text-foreground" :icon="LOG_DETAIL_ICON" />
+            <VbenIconButton
+              :disabled="logDetailEmpty(row[column.field])"
+              :tooltip="$t(`log.${column.field}`)"
+              @click="openDetail(column.field, row[column.field])"
+            >
+              <IconifyIcon
+                class="size-4"
+                :class="logDetailEmpty(row[column.field]) ? LOG_DETAIL_EMPTY_CLASS : 'text-foreground'"
+                :icon="LOG_DETAIL_ICON"
+              />
             </VbenIconButton>
           </template>
         </Grid>

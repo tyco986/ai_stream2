@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-docker pull postgres:15
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${POSTGRES_IMAGE}"

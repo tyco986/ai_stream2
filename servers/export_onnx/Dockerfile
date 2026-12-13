@@ -1,4 +1,5 @@
-FROM ultralytics/ultralytics:latest AS build
+ARG ULTRALYTICS_IMAGE
+FROM ${ULTRALYTICS_IMAGE} AS build
 
 WORKDIR /app
 
@@ -13,7 +14,7 @@ COPY servers/export_onnx/scripts/4_nuitka.sh /tmp/4_nuitka.sh
 RUN bash /tmp/4_nuitka.sh && rm /tmp/4_nuitka.sh
 
 
-FROM ultralytics/ultralytics:latest
+FROM ${ULTRALYTICS_IMAGE}
 
 ENV HOST=0.0.0.0
 ENV PORT=8090

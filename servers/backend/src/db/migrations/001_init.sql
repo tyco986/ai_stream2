@@ -222,6 +222,7 @@ EXECUTE FUNCTION preview_preset_reject_delete();
 CREATE TABLE pipeline (
   id UUID PRIMARY KEY,
   name VARCHAR(150) NOT NULL UNIQUE,
+  node TEXT,
   type VARCHAR(64) NOT NULL,
   status TEXT NOT NULL,
   input JSONB,

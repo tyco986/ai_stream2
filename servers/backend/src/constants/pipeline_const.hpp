@@ -24,6 +24,7 @@ inline const char* PATH_GENERATE = "/ai_stream2/generator/generate";
 
 inline const char* KEY_ID = "id";
 inline const char* KEY_NAME = "name";
+inline const char* KEY_NODE = "node";
 inline const char* KEY_TYPE = "type";
 inline const char* KEY_STATUS = "status";
 inline const char* KEY_INPUT = "input";
@@ -108,10 +109,21 @@ inline const char* STATUS_STOPPED = "stopped";
 inline const char* STATUS_STARTING = "starting";
 inline const char* STATUS_RUNNING = "running";
 inline const char* ERR_BUSY = "pipeline_err_busy";
+inline const char* ERR_NODE = "pipeline_err_node";
 inline const char* ERR_LOGS_BUSY = "stop the pipeline before clearing logs";
 inline const char* ERR_IDLE = "pipeline is not running";
 
-inline const char* DOCKER_BASE_URL = "http://ai_stream2_docker_socket_proxy:2375";
+inline const char* COMPUTE_SUFFIX = "-compute";
+inline const char* DOCKER_PROXY_HOST = "ai_stream2_docker_socket_proxy_";
+inline const int DOCKER_PORT = 2375;
+inline const char* DOCKER_INFO_PATH = "/info";
+inline const char* VOLUME_LOGS = "ai_stream2_logs";
+inline const char* VOLUME_MEDIA = "ai_stream2_media";
+inline const char* VOLUME_EVENTS = "ai_stream2_events";
+inline const char* SQL_COLUMNS =
+    "id::text AS id, name, node, type, status, input::text AS input, config_path, ";
+inline const char* SQL_LIST_COLUMNS =
+    "id::text AS id, name, node, type, status, NULL::text AS input, NULL::text AS config_path, ";
 inline const char* DOCKER_CREATE_PATH = "/containers/create";
 inline const char* DOCKER_STOP_PATH = "/stop";
 inline const char* DOCKER_RESTART_PATH = "/restart";
@@ -135,7 +147,6 @@ inline const int LATENCY_DIGITS = 2;
 inline const char* MEDIA_DIR = "/root/media";
 inline const char* EVENT_DIR = "/root/events";
 inline const char* LOCALTIME_BIND = "/etc/localtime:/etc/localtime:ro";
-inline const char* MOUNTINFO_PATH = "/proc/self/mountinfo";
 inline const char* DOCKER_GPU_DRIVER = "nvidia";
 inline const char* DOCKER_GPU_CAPABILITY = "gpu";
 inline const int DOCKER_GPU_COUNT = -1;
@@ -161,6 +172,7 @@ inline Json::Value ROW() {
   Json::Value node;
   node[KEY_ID] = Json::Value();
   node[KEY_NAME] = Json::Value();
+  node[KEY_NODE] = Json::Value();
   node[KEY_TYPE] = Json::Value();
   node[KEY_STATUS] = STATUS_STOPPED;
   node[KEY_INPUT] = Json::Value();

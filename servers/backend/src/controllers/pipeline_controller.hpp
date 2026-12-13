@@ -66,8 +66,10 @@ class PipelineController : public drogon::HttpController<PipelineController> {
   std::string yaml2Multipart(const std::string& name, const std::string& yaml);
   std::string zips2Multipart(const std::vector<ZipPart>& files);
   drogon::Task<Json::Value> postGenerate(const std::string& name, const std::string& yaml);
-  std::string hostBind(const std::string& dir);
-  drogon::Task<bool> runDeepstreamContainer(const std::string& containerName,
+  std::string volumeBind(const char* volume, const char* dir);
+  drogon::Task<void> dropContainer(const std::string& dockerSocketProxyURL, const std::string& containerName);
+  drogon::Task<bool> runDeepstreamContainer(const std::string& dockerSocketProxyURL,
+                                           const std::string& containerName,
                                            const std::string& pipelineName,
                                            Json::Value& steps);
   drogon::Task<Json::Value> postDeepstreamStart(const std::string& containerName,

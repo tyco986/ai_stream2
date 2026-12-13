@@ -64,7 +64,8 @@ drogon::Task<drogon::HttpResponsePtr> PipelineBatchController::batchStop(drogon:
         auto stopRequest = drogon::HttpRequest::newHttpRequest();
         stopRequest->setMethod(drogon::Post);
         stopRequest->setPath("/containers/" + containerName + pipeline::DOCKER_STOP_PATH);
-        auto docker = drogon::HttpClient::newHttpClient(pipeline::DOCKER_BASE_URL);
+        const std::string node = current[pipeline::KEY_NODE].isString() ? current[pipeline::KEY_NODE].asString() : "";
+        auto docker = drogon::HttpClient::newHttpClient(service.dockerSocketProxyURL(node));
         const auto stopped = co_await docker->sendRequestCoro(stopRequest, pipeline::DOCKER_TIMEOUT_SECONDS);
         const bool ok = stopped->statusCode() == drogon::k204NoContent || stopped->statusCode() == drogon::k304NotModified;
         if (!ok) {
@@ -120,7 +121,8 @@ drogon::Task<drogon::HttpResponsePtr> PipelineBatchController::batchRemove(drogo
     if (found) {
       const std::string containerName = std::string(pipeline::CONTAINER_PREFIX) + current[pipeline::KEY_NAME].asString();
       try {
-        auto docker = drogon::HttpClient::newHttpClient(pipeline::DOCKER_BASE_URL);
+        const std::string node = current[pipeline::KEY_NODE].isString() ? current[pipeline::KEY_NODE].asString() : "";
+        auto docker = drogon::HttpClient::newHttpClient(service.dockerSocketProxyURL(node));
         auto inspectRequest = drogon::HttpRequest::newHttpRequest();
         inspectRequest->setMethod(drogon::Get);
         inspectRequest->setPath("/containers/" + containerName + pipeline::DOCKER_JSON_PATH);

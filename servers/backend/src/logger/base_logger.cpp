@@ -182,8 +182,8 @@ std::string BaseLogger::formatLog(const Json::Value& body) {
     Json::Value parsed;
     const bool bodyField = key == service_log::KEY_INPUT || key == service_log::KEY_OUTPUT;
     const std::string raw = bodyField && entry[key].isString() ? entry[key].asString() : "";
-    const bool parsedOk = bodyField && !raw.empty() && Json::Reader().parse(raw, parsed);
-    const Json::Value field = parsedOk ? parsed : entry[key];
+    const bool parsedOk = bodyField && Json::Reader().parse(raw, parsed);
+    const Json::Value field = bodyField ? (parsedOk ? parsed : Json::Value(Json::objectValue)) : entry[key];
     std::string encoded = Json::writeString(writer, field);
     const bool trailingNewline = !encoded.empty() && encoded.back() == '\n';
     if (trailingNewline) {
@@ -194,8 +194,8 @@ std::string BaseLogger::formatLog(const Json::Value& body) {
     latency << std::fixed << std::setprecision(service_log::LATENCY_DIGITS)
             << (latencyField ? entry[key].asDouble() : 0.0);
     encoded = latencyField ? latency.str() : encoded;
-    const bool stepsField = key == service_log::KEY_STEPS && entry[key].isObject();
-    encoded = stepsField ? formatSteps(entry[key]) : encoded;
+    const bool stepsField = key == service_log::KEY_STEPS;
+    encoded = stepsField ? (entry[key].isObject() ? formatSteps(entry[key]) : "{}") : encoded;
     text += "\"";
     text += key;
     text += "\":";

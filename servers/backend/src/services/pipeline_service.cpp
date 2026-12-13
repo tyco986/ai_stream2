@@ -26,10 +26,10 @@ PipelineService::PipelineService(drogon::orm::DbClientPtr dbClient) : dbClient(s
 Json::Value PipelineService::list(const std::string& search, int page, long pageSize) {
   const long offset = static_cast<long>(page - 1) * pageSize;
   const std::string columns =
-      std::string("id::text AS id, name, type, status, NULL::text AS input, NULL::text AS config_path, ") +
+      std::string(pipeline::SQL_LIST_COLUMNS) +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at ";
-  const std::string match = Searcher::clause({"id", "name", "type", "status", "updated_at"}, 1);
+  const std::string match = Searcher::clause({"id", "name", "node", "type", "status", "updated_at"}, 1);
   const std::string from = "FROM pipeline WHERE " + match + " ";
   const auto counted = Sql::sync({}, dbClient, "SELECT count(*) AS total " + from, search);
   const auto rows = Sql::sync({}, dbClient, 
@@ -176,7 +176,7 @@ Json::Value PipelineService::getGstreamerLogs(const std::string& name, const std
 
 Json::Value PipelineService::get(const std::string& pipelineId) {
   const auto rows = Sql::sync({}, dbClient, 
-      std::string("SELECT id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      std::string("SELECT ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at "
       "FROM pipeline WHERE id = $1::uuid",
@@ -228,13 +228,50 @@ std::string PipelineService::createStart(const Json::Value& input) {
   return yaml;
 }
 
+void PipelineService::requireNode(const std::string& systemName) {
+  if (!nodes.hasGpu(systemName)) {
+    throw std::runtime_error(pipeline::ERR_NODE);
+  }
+}
+
+void PipelineService::requireModels(const Json::Value& input, const std::string& systemName) {
+  const char* slots[] = {pipeline::KEY_PGIE, pipeline::KEY_SGIE, pipeline::KEY_RTMPOSE, pipeline::KEY_STGCNPP};
+  for (const char* slot : slots) {
+    const bool present = input.isObject() && input.isMember(slot) && input[slot].isString() && !input[slot].asString().empty();
+    if (present) {
+      const auto rows = Sql::sync({}, dbClient,
+          "SELECT m.node FROM pipeline_gie AS g JOIN model AS m ON m.id = g.model_id WHERE g.id = $1::uuid",
+          input[slot].asString());
+      const std::string modelNode = rows.empty() || rows[0]["node"].isNull() ? "" : rows[0]["node"].as<std::string>();
+      const bool matched = !rows.empty() && modelNode == systemName;
+      if (!matched) {
+        throw std::runtime_error(pipeline::ERR_NODE);
+      }
+    }
+  }
+}
+
+std::string PipelineService::dockerSocketProxyURL(const std::string& systemName) {
+  const std::string suffix = pipeline::COMPUTE_SUFFIX;
+  const bool compute = systemName.size() >= suffix.size() &&
+      systemName.compare(systemName.size() - suffix.size(), suffix.size(), suffix) == 0;
+  const std::string name = compute ? systemName.substr(0, systemName.size() - suffix.size()) : systemName;
+  const std::string base = "http://" + std::string(pipeline::DOCKER_PROXY_HOST) + name + ":" +
+      std::to_string(pipeline::DOCKER_PORT);
+  return base;
+}
+
 Json::Value PipelineService::createEnd(const Json::Value& status,
                                         const Json::Value& configPath,
                                         const Json::Value& name,
                                         const Json::Value& type,
-                                        const Json::Value& input) {
+                                        const Json::Value& input,
+                                        const Json::Value& node) {
+  const std::string nodeText = node.isString() ? node.asString() : "";
+  requireNode(nodeText);
   Json::Value data = pipeline::ROW();
   data[pipeline::KEY_NAME] = name.isNull() ? data[pipeline::KEY_NAME] : name;
+  data[pipeline::KEY_NODE] = nodeText;
   data[pipeline::KEY_TYPE] = type.isNull() ? data[pipeline::KEY_TYPE] : type;
   data[pipeline::KEY_STATUS] = status.isNull() ? data[pipeline::KEY_STATUS] : status;
   data[pipeline::KEY_INPUT] = input.isNull() ? data[pipeline::KEY_INPUT] : input;
@@ -242,16 +279,17 @@ Json::Value PipelineService::createEnd(const Json::Value& status,
   Json::StreamWriterBuilder builder;
   builder["indentation"] = "";
   const auto rows = Sql::sync({}, dbClient, 
-      "INSERT INTO pipeline (id, name, type, status, input, config_path, updated_at) "
-      "VALUES (gen_random_uuid(), $1, $2, $3, $4::jsonb, NULLIF($5, ''), now()) " +
-      std::string("RETURNING id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      "INSERT INTO pipeline (id, name, node, type, status, input, config_path, updated_at) "
+      "VALUES (gen_random_uuid(), $1, $6, $2, $3, $4::jsonb, NULLIF($5, ''), now()) " +
+      std::string("RETURNING ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at",
       data[pipeline::KEY_NAME].asString(),
       data[pipeline::KEY_TYPE].asString(),
       data[pipeline::KEY_STATUS].asString(),
       Json::writeString(builder, data[pipeline::KEY_INPUT]),
-      data[pipeline::KEY_CONFIG_PATH].asString());
+      data[pipeline::KEY_CONFIG_PATH].asString(),
+      nodeText);
   if (rows.empty()) {
     throw std::runtime_error("pipeline not created");
   }
@@ -468,7 +506,7 @@ Json::Value PipelineService::setConfigPath(const std::string& pipelineId, const 
   const std::string oldPath = hasPath ? current[pipeline::KEY_CONFIG_PATH].asString() : "";
   const auto rows = Sql::sync({}, dbClient,
       "UPDATE pipeline SET config_path = NULLIF($2, '') WHERE id = $1::uuid " +
-      std::string("RETURNING id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      std::string("RETURNING ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at",
       pipelineId,
@@ -488,17 +526,24 @@ Json::Value PipelineService::update(const std::string& pipelineId,
                                         const Json::Value& configPath,
                                         const Json::Value& name,
                                         const Json::Value& type,
-                                        const Json::Value& input) {
+                                        const Json::Value& input,
+                                        const Json::Value& nodeValue) {
   const Json::Value current = get(pipelineId);
+  const Json::Value node = nodeValue.isNull() ? current[pipeline::KEY_NODE] : nodeValue;
+  const bool nodeChanged = node != current[pipeline::KEY_NODE];
+  const std::string nodeText = node.isString() ? node.asString() : "";
+  if (nodeChanged) {
+    requireNode(nodeText);
+  }
   const bool hasPath = current[pipeline::KEY_CONFIG_PATH].isString();
   const std::string oldPath = hasPath ? current[pipeline::KEY_CONFIG_PATH].asString() : "";
   Json::StreamWriterBuilder builder;
   builder["indentation"] = "";
   const auto rows = Sql::sync({}, dbClient, 
-      "UPDATE pipeline SET name = $2, type = $3, status = $4, input = $5::jsonb, config_path = NULLIF($6, ''), "
+      "UPDATE pipeline SET name = $2, node = NULLIF($8, ''), type = $3, status = $4, input = $5::jsonb, config_path = NULLIF($6, ''), "
       "start_time = NULL, end_time = NULL, duration = NULL, updated_at = now() "
       "WHERE id = $1::uuid AND status <> $7 " +
-      std::string("RETURNING id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      std::string("RETURNING ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at",
       pipelineId,
@@ -507,7 +552,8 @@ Json::Value PipelineService::update(const std::string& pipelineId,
       status.asString(),
       Json::writeString(builder, input),
       configPath.asString(),
-      std::string(pipeline::STATUS_STARTING));
+      std::string(pipeline::STATUS_STARTING),
+      nodeText);
   if (rows.empty()) {
     throw std::runtime_error(pipeline::ERR_BUSY);
   }
@@ -522,7 +568,7 @@ Json::Value PipelineService::setStatus(const std::string& pipelineId, const std:
   const auto rows = Sql::sync({}, dbClient, 
       "UPDATE pipeline SET status = $2 "
       "WHERE id = $1::uuid " +
-      std::string("RETURNING id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      std::string("RETURNING ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at",
       pipelineId,
@@ -548,7 +594,7 @@ Json::Value PipelineService::probe(const std::string& pipelineId,
       "end_time = CASE WHEN $4 = '' THEN NULL ELSE $4::timestamptz END, "
       "duration = CASE WHEN $5 = '' THEN NULL ELSE $5::bigint END "
       "WHERE id = $1::uuid " +
-      std::string("RETURNING id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      std::string("RETURNING ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at",
       pipelineId,
@@ -566,7 +612,7 @@ Json::Value PipelineService::probe(const std::string& pipelineId,
 Json::Value PipelineService::remove(const std::string& pipelineId) {
   const auto rows = Sql::sync({}, dbClient, 
       "DELETE FROM pipeline WHERE id = $1::uuid " +
-      std::string("RETURNING id::text AS id, name, type, status, input::text AS input, config_path, ") +
+      std::string("RETURNING ") + pipeline::SQL_COLUMNS +
       pipeline::SQL_REF_COLUMNS +
       "start_time, end_time, duration, updated_at",
       pipelineId);
@@ -722,6 +768,7 @@ Json::Value PipelineService::row2json(const drogon::orm::Row& row) {
   Json::Value node = pipeline::ROW();
   node[pipeline::KEY_ID] = row["id"].as<std::string>();
   node[pipeline::KEY_NAME] = row["name"].as<std::string>();
+  node[pipeline::KEY_NODE] = row["node"].isNull() ? Json::Value() : row["node"].as<std::string>();
   node[pipeline::KEY_TYPE] = row["type"].as<std::string>();
   node[pipeline::KEY_STATUS] = row["status"].as<std::string>();
   Json::Value input;

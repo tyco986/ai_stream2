@@ -1,4 +1,5 @@
-FROM debian:13-slim AS base
+ARG DEBIAN_IMAGE
+FROM ${DEBIAN_IMAGE} AS base
 
 RUN printf '%s\n' \
       'Types: deb' \
@@ -17,6 +18,7 @@ RUN printf '%s\n' \
     && apt-get install -y --no-install-recommends \
       ca-certificates \
       cmake \
+      curl \
       g++ \
       git \
       make \
@@ -64,9 +66,9 @@ RUN cmake -S /src -B /tmp/build -DCMAKE_BUILD_TYPE=Release \
     && cp /tmp/build/backend /app/backend
 
 
-FROM build AS dev
+FROM base AS dev
 
-CMD ["/app/backend"]
+CMD ["/bin/bash", "-c", "[[ -f /tmp/build/CMakeCache.txt ]] || cmake -S /src -B /tmp/build -DCMAKE_BUILD_TYPE=Release; cmake --build /tmp/build -j\"$(nproc)\" && exec /tmp/build/backend"]
 
 
 FROM base AS prod

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Pull the base images used by servers/frontend/Dockerfile.
 set -euo pipefail
 
-docker pull node:22-trixie-slim
-docker pull nginx:stable-alpine
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${NODE_IMAGE}"
+docker pull "${NGINX_IMAGE}"

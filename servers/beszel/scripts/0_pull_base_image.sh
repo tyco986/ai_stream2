@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-docker pull henrygd/beszel:latest
-docker pull henrygd/beszel-agent-nvidia:latest
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${BESZEL_IMAGE}"
+docker pull "${BESZEL_AGENT_IMAGE}"

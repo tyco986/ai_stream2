@@ -1,4 +1,5 @@
-FROM debian:13-slim AS build
+ARG DEBIAN_IMAGE
+FROM ${DEBIAN_IMAGE} AS build
 
 RUN printf '%s\n' \
         'Types: deb' \
@@ -23,7 +24,7 @@ RUN cmake -S . -B /tmp/build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /tmp/build -j"$(nproc)"
 
 
-FROM debian:13-slim
+FROM ${DEBIAN_IMAGE}
 
 RUN printf '%s\n' \
         'Types: deb' \

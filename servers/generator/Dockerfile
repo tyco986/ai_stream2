@@ -1,4 +1,5 @@
-FROM debian:13-slim AS base
+ARG DEBIAN_IMAGE
+FROM ${DEBIAN_IMAGE} AS base
 
 RUN printf '%s\n' \
         'Types: deb' \

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Run from project root.
 set -euo pipefail
 
-docker pull bluenviron/mediamtx:1.17.1
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${MEDIAMTX_IMAGE}"

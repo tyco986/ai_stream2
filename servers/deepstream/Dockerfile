@@ -1,4 +1,5 @@
-FROM nvcr.io/nvidia/deepstream:9.0-triton-multiarch AS base
+ARG DEEPSTREAM_IMAGE
+FROM ${DEEPSTREAM_IMAGE} AS base
 
 RUN printf '%s\n' \
         'Types: deb' \

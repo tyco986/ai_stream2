@@ -8,6 +8,10 @@ networks:
 volumes:
   logs:
     name: ai_stream2_logs
+  media:
+    name: ai_stream2_media
+  events:
+    name: ai_stream2_events
   models:
     name: ai_stream2_models
   history:
@@ -23,15 +27,19 @@ services:
   deepstream:
     profiles: ["image"]
     build:
-      context: ./servers/deepstream
+      context: ../servers/deepstream
       dockerfile: Dockerfile
       target: prod
+      args:
+        DEEPSTREAM_IMAGE: ${DEEPSTREAM_IMAGE:?}
     image: ai_stream2_deepstream
 
   export_onnx:
     build:
-      context: .
+      context: ..
       dockerfile: servers/export_onnx/Dockerfile
+      args:
+        ULTRALYTICS_IMAGE: ${ULTRALYTICS_IMAGE:?}
     image: ai_stream2_export_onnx
     container_name: "ai_stream2_export_onnx_${NODE_NAME:?NODE_NAME required}"
     networks:
@@ -48,8 +56,10 @@ services:
 
   export_trt:
     build:
-      context: .
+      context: ..
       dockerfile: servers/export_trt/Dockerfile
+      args:
+        DEEPSTREAM_IMAGE: ${DEEPSTREAM_IMAGE:?}
     image: ai_stream2_export_trt
     container_name: "ai_stream2_export_trt_${NODE_NAME:?NODE_NAME required}"
     networks:
@@ -67,8 +77,10 @@ services:
 
   updator:
     build:
-      context: ./servers/updator
+      context: ../servers/updator
       dockerfile: Dockerfile
+      args:
+        DEBIAN_IMAGE: ${DEBIAN_IMAGE:?}
     image: ai_stream2_updator
     container_name: "ai_stream2_updator_${NODE_NAME:?NODE_NAME required}"
     networks:
@@ -83,7 +95,7 @@ services:
       - updator:/root/updator
 
   beszel_agent:
-    image: henrygd/beszel-agent-nvidia:latest
+    image: ${BESZEL_AGENT_IMAGE:?}
     container_name: "ai_stream2_beszel_compute_${NODE_NAME:?NODE_NAME required}"
     networks:
       default:
@@ -102,8 +114,31 @@ services:
       USER_PASSWORD: "88888888"
     volumes:
       - *localtime
-      - ./servers/beszel/scripts/5_agent_start.sh:/agent_start.sh:ro
+      - ../servers/beszel/scripts/5_agent_start.sh:/agent_start.sh:ro
       - beszel_agent:/var/lib/beszel-agent
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /dev:/dev
       - /sys:/sys:ro
+
+  docker_socket_proxy:
+    profiles: ["proxy"]
+    image: ${DOCKER_SOCKET_PROXY_IMAGE:?}
+    container_name: "ai_stream2_docker_socket_proxy_${NODE_NAME:?NODE_NAME required}"
+    ulimits:
+      core: 0
+    logging:
+      driver: "none"
+    environment:
+      CONTAINERS: "1"
+      POST: "1"
+      ALLOW_START: "1"
+      ALLOW_STOP: "1"
+      ALLOW_RESTARTS: "1"
+      LOGS: "1"
+      NETWORKS: "1"
+      IMAGES: "1"
+      INFO: "1"
+      VOLUMES: "1"
+    volumes:
+      - *localtime
+      - /var/run/docker.sock:/var/run/docker.sock:ro

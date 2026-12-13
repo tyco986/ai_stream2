@@ -24,7 +24,7 @@ class BaseLogger {
               const drogon::HttpResponsePtr& response,
               std::chrono::steady_clock::time_point started,
               const std::string& error = "",
-              const Json::Value& steps = Json::Value());
+              const Json::Value& steps = Json::Value(Json::objectValue));
 
  protected:
   virtual const char* name() const = 0;

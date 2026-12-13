@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Run from project root.
 set -euo pipefail
 
-docker pull nvcr.io/nvidia/deepstream:9.0-triton-multiarch
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+source "${ROOT}/docker/image_tag.env"
+
+docker pull "${DEEPSTREAM_IMAGE}"

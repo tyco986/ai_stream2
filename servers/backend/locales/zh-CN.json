@@ -98,6 +98,7 @@
   "pipeline_create_error": "创建流水线失败",
   "pipeline_create_ok": "已创建流水线",
   "pipeline_err_busy": "流水线正在运行",
+  "pipeline_err_node": "节点不可用",
   "pipeline_get_error": "加载流水线失败",
   "pipeline_get_ok": "已加载流水线",
   "pipeline_gie_create_error": "创建 GIE 失败",
