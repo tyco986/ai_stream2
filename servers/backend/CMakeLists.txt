@@ -83,6 +83,7 @@ add_executable(backend
   src/logger/media_logger.cpp
   src/logger/proxy_logger.cpp
   src/logger/log_logger.cpp
-  src/logger/redis_logger.cpp)
+  src/logger/redis_logger.cpp
+  src/logger/ws_logger.cpp)
 target_include_directories(backend PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${HIREDIS_INCLUDE_DIRS} ${MEDIAINFO_INCLUDE_DIRS})
 target_link_libraries(backend PRIVATE Drogon::Drogon spdlog::spdlog libzip::zip yaml-cpp OpenSSL::Crypto ${HIREDIS_LIBRARIES} ${MEDIAINFO_LIBRARIES})

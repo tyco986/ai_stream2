@@ -8,7 +8,9 @@ JSON 成功外壳：`{success, message, data}`。
 
 行字段：`ts`、`method`、`url`、`code`、`input`、`output`、`latency`、`ip`、`in_bytes`、`out_bytes`、`error`、`header`。`input`、`output` 正文是 JSON 时嵌成值，否则为字符串。`header` 为请求头对象，只含 `authorization`、`accept-language`。`ts` 为本地时间，毫秒三位。`latency` 为毫秒，保留两位小数。中文按 UTF-8 写出。
 
-`page`：`stream`、`stream_group`、`model`、`pipeline`、`pipeline_gie`、`pipeline_analyzer`、`device`、`preview`、`user_group`、`user`、`event`、`notice`、`media`。
+`page`：`stream`、`stream_group`、`model`、`pipeline`、`pipeline_gie`、`pipeline_analyzer`、`device`、`preview`、`user_group`、`user`、`event`、`notice`、`media`、`proxy`、`log`、`redis`、`ws`。
+
+`ws` 不走上面的请求行。字段：`ts`、`event`、`url`、`connections`、`output`、`out_bytes`、`error`。`open` 另含 `header`，只含 `authorization`、`accept-language`。`event` 为 `open`、`close`、`send`。`connections` 为 `{total, peers}`，`peers` 的键是连接地址，值是对端 IP。`open` 和 `close` 的 `peers` 只有这一条，`send` 是这次实际发出的连接。`output` 在 `send` 是发出的帧，其余为 `{}`。`out_bytes` 是该帧字节数，`open` 和 `close` 为 `0`。`error` 没有时为 `""`。
 
 ---
 
@@ -69,4 +71,4 @@ JSON 成功外壳：`{success, message, data}`。
 
 入参：无。
 
-出参 `data`：`["stream", "stream_group", "model", "pipeline", "pipeline_gie", "pipeline_analyzer", "device", "preview", "user_group", "user", "event", "notice", "media", "proxy", "log", "redis"]`。`message`：`log_loggers_ok`。
+出参 `data`：`["stream", "stream_group", "model", "pipeline", "pipeline_gie", "pipeline_analyzer", "device", "preview", "user_group", "user", "event", "notice", "media", "proxy", "log", "redis", "ws"]`。`message`：`log_loggers_ok`。

@@ -14,6 +14,8 @@ export const LOG_LOGGERS_PATH = '/backend/logs/loggers';
 
 export const LOG_REDIS_PAGE = 'redis';
 
+export const LOG_WS_PAGE = 'ws';
+
 export const LOG_DATE_FORMAT = 'YYYY-MM-DD';
 
 export const LOG_TS_DISPLAY_LENGTH = 19;
@@ -36,14 +38,16 @@ export const LOG_ENTRY_ICON = 'lucide:scroll-text';
 
 export const LOG_ENTRY_ENABLED_CLASS = 'text-success';
 
+export const LOG_ERROR_FIELD = 'error';
+
 export const LOG_DETAIL_ICON = 'lucide:file-json';
 
 export const LOG_DETAIL_EMPTY_CLASS = 'text-muted-foreground';
 
-export const LOG_ENABLE_CLASS = 'bg-success text-white hover:bg-success/90';
+export const LOG_ENABLE_CLASS = '!bg-success !text-white hover:!bg-success/90';
 
 export const LOG_SWITCH_DISABLED_CLASS =
-  'disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground';
+  'disabled:!bg-muted disabled:!text-muted-foreground disabled:!opacity-100 disabled:!shadow-none';
 
 export const LOG_MODAL_WIDTH = {
   horizontal: { min: 960, percent: 80 },
@@ -101,6 +105,30 @@ export const LOG_REDIS_COLUMNS_ALIGN = {
   ts: { align: 'center', headerAlign: 'center' },
   topic: { align: 'left', headerAlign: 'center' },
   payload: { align: 'center', headerAlign: 'center' },
+} as const;
+
+export const LOG_WS_COLUMN_SPECS = {
+  ts: { min: 160, percent: 16 },
+  event: { min: 72, percent: 8 },
+  url: { min: 180, percent: 20 },
+  total: { min: 64, percent: 8 },
+  out_bytes: { min: 88, percent: 8 },
+  connections: { min: 56, percent: 10 },
+  output: { min: 56, percent: 10 },
+  header: { min: 56, percent: 10 },
+  error: { min: 56, percent: 10 },
+} as const satisfies Record<string, ColumnWidthSpec>;
+
+export const LOG_WS_COLUMNS_ALIGN = {
+  ts: { align: 'center', headerAlign: 'center' },
+  event: { align: 'center', headerAlign: 'center' },
+  url: { align: 'left', headerAlign: 'center' },
+  total: { align: 'center', headerAlign: 'center' },
+  out_bytes: { align: 'center', headerAlign: 'center' },
+  connections: { align: 'center', headerAlign: 'center' },
+  output: { align: 'center', headerAlign: 'center' },
+  header: { align: 'center', headerAlign: 'center' },
+  error: { align: 'center', headerAlign: 'center' },
 } as const;
 
 export const LOG_TOOLBAR_ACTIONS = [

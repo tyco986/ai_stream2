@@ -44,6 +44,7 @@ inline const char* MEDIA_DIR = "media";
 inline const char* PROXY_DIR = "proxy";
 inline const char* LOG_DIR = "log";
 inline const char* REDIS_DIR = "redis";
+inline const char* WS_DIR = "ws";
 inline const char* PAGES[] = {
     STREAM_DIR,
     STREAM_GROUP_DIR,
@@ -61,6 +62,7 @@ inline const char* PAGES[] = {
     PROXY_DIR,
     LOG_DIR,
     REDIS_DIR,
+    WS_DIR,
 };
 inline const char* FILE_SUFFIX = ".jsonl";
 inline const std::size_t MAX_DAYS = 90;
@@ -91,6 +93,13 @@ inline const char* KEY_IP = "ip";
 inline const char* KEY_IN_BYTES = "in_bytes";
 inline const char* KEY_OUT_BYTES = "out_bytes";
 inline const char* KEY_ERROR = "error";
+inline const char* KEY_EVENT = "event";
+inline const char* KEY_CONNECTIONS = "connections";
+inline const char* KEY_TOTAL = "total";
+inline const char* KEY_PEERS = "peers";
+inline const char* EVENT_OPEN = "open";
+inline const char* EVENT_CLOSE = "close";
+inline const char* EVENT_SEND = "send";
 inline const char* LINE_KEYS[] = {
     KEY_TS,
     KEY_METHOD,

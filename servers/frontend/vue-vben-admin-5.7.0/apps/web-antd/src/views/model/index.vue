@@ -3,11 +3,12 @@ import type { ModelOpKey, ModelRow } from './columns';
 
 import { computed, onUnmounted, provide, ref, watch } from 'vue';
 
-import { Page, useVbenModal, VbenButton, VbenIconButton } from '@vben/common-ui';
+import { Page, useVbenModal, VbenIconButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 import { formatDateTime } from '@vben/utils';
 
 import { useElementSize } from '@vueuse/core';
+import { Button } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -224,16 +225,16 @@ onUnmounted(() => {
       <Grid>
         <template #toolbar-actions>
           <div class="flex flex-wrap gap-2">
-            <VbenButton
+            <Button
               v-for="action in MODEL_TOOLBAR_ACTIONS"
               :key="action.key"
               :class="MODEL_DISABLED_BUTTON_CLASS"
               :disabled="action.needsSelection && !selectedCount"
-              size="sm"
+              type="primary"
               @click="toolbarHandlers[action.key]()"
             >
               {{ $t(`model.${action.key}`) }}
-            </VbenButton>
+            </Button>
           </div>
         </template>
         <template #toolbar-tools>

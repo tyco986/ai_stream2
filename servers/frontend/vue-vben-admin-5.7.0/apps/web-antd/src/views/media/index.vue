@@ -6,12 +6,13 @@ import type { MediaFolderMode } from '#/constants/media_remove_folder_const';
 
 import { computed, onMounted, provide, ref, watch } from 'vue';
 
-import { globalShareState, Page, useVbenModal, VbenButton, VbenIconButton } from '@vben/common-ui';
+import { globalShareState, Page, useVbenModal, VbenIconButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 import { useUserStore } from '@vben/stores';
 import { formatDateTime } from '@vben/utils';
 
 import { useElementSize } from '@vueuse/core';
+import { Button } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -147,7 +148,7 @@ const [FilterForm, filterApi] = useVbenForm({
   layout: 'inline',
   schema: mediaFilterSchema(MEDIA_DEFAULT_TAB, []),
   showDefaultActions: false,
-  wrapperClass: 'flex-row flex-nowrap items-center gap-2',
+  wrapperClass: 'min-w-0 flex-row flex-wrap items-center gap-2',
 });
 
 const loadFolders = async () => {
@@ -302,22 +303,22 @@ onMounted(() => {
     <PreviewModal />
     <div class="flex h-full min-h-0 flex-col gap-3">
       <div class="flex w-full gap-3">
-        <VbenButton
+        <Button
           v-for="item in tabOptions"
           :key="item.value"
           class="min-w-0 flex-1"
-          :class="tab === item.value ? 'border-primary! bg-transparent! text-primary! hover:bg-transparent! hover:text-primary!' : ''"
-          size="lg"
-          variant="outline"
+          :ghost="tab === item.value"
+          size="large"
+          :type="tab === item.value ? 'primary' : 'default'"
           @click="selectTab(item.value)"
         >
           {{ item.label }}
-        </VbenButton>
+        </Button>
       </div>
       <div ref="wrapRef" class="min-h-0 flex-1">
         <Grid>
           <template #toolbar-actions>
-            <div class="flex flex-nowrap gap-2 [&>div]:w-auto">
+            <div class="flex flex-wrap gap-2 [&>div]:w-auto">
               <template v-for="action in actions" :key="action.key">
                 <component
                   :is="uploadComponent"
@@ -328,21 +329,19 @@ onMounted(() => {
                   :multiple="true"
                   :show-upload-list="false"
                 >
-                  <span
-                    class="inline-flex h-8 items-center justify-center rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground shadow hover:bg-primary/90"
-                  >
+                  <Button type="primary">
                     {{ $t('media.upload') }}
-                  </span>
+                  </Button>
                 </component>
-                <VbenButton
+                <Button
                   v-else
                   :class="MEDIA_DISABLED_BUTTON_CLASS"
                   :disabled="action.needsSelection && !selectedCount"
-                  size="sm"
+                  type="primary"
                   @click="runToolbar(action.key)"
                 >
                   {{ $t(`media.${action.key}`) }}
-                </VbenButton>
+                </Button>
               </template>
             </div>
           </template>
@@ -378,3 +377,9 @@ onMounted(() => {
     </div>
   </Page>
 </template>
+
+<style scoped>
+:deep(.vxe-tools--wrapper) {
+  min-width: 0;
+}
+</style>

@@ -2,24 +2,52 @@
 
 #include "constants/event_const.hpp"
 #include "constants/response_const.hpp"
+#include "logger/ws_logger.hpp"
 
 #include <drogon/drogon.h>
 
 #include <functional>
+#include <iterator>
+#include <vector>
 
 EventHub& EventHub::shared() {
   static EventHub hub;
   return hub;
 }
 
-void EventHub::join(const drogon::WebSocketConnectionPtr& conn) {
-  std::lock_guard<std::mutex> lock(mutex);
-  connections.push_back(conn);
+WsPeer EventHub::join(const std::string& userId, const drogon::WebSocketConnectionPtr& conn, const std::string& ip) {
+  WsPeer displaced;
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    const auto found = connections.find(userId);
+    const bool replacing = found != connections.end() && found->second.conn != conn;
+    if (replacing) {
+      displaced = found->second;
+    }
+    connections[userId] = WsPeer{conn, ip};
+  }
+  const bool closing = static_cast<bool>(displaced.conn) && displaced.conn->connected();
+  if (closing) {
+    displaced.conn->shutdown();
+  }
+  return displaced;
 }
 
 void EventHub::leave(const drogon::WebSocketConnectionPtr& conn) {
-  std::lock_guard<std::mutex> lock(mutex);
-  std::erase(connections, conn);
+  WsPeer removed;
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    for (auto item = connections.begin(); item != connections.end(); ) {
+      const bool same = item->second.conn == conn;
+      if (same) {
+        removed = item->second;
+      }
+      item = same ? connections.erase(item) : std::next(item);
+    }
+  }
+  if (removed.conn) {
+    WsLogger::close(removed.conn, removed.ip);
+  }
 }
 
 void EventHub::refresh() {
@@ -52,10 +80,16 @@ void EventHub::publish(const Json::Value& row) {
   builder[http::JSON_PRECISION_TYPE] = http::JSON_PRECISION_DECIMAL;
   builder[http::JSON_PRECISION] = http::JSON_PRECISION_DIGITS;
   const std::string text = Json::writeString(builder, row);
-  std::lock_guard<std::mutex> lock(mutex);
-  for (const auto& conn : connections) {
-    if (conn && conn->connected()) {
-      conn->send(text);
+  std::vector<WsPeer> delivered;
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    for (const auto& item : connections) {
+      const WsPeer& peer = item.second;
+      if (peer.conn && peer.conn->connected()) {
+        peer.conn->send(text);
+        delivered.push_back(peer);
+      }
     }
   }
+  WsLogger::send(row, text.size(), delivered);
 }

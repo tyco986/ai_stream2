@@ -5,7 +5,7 @@ import type { StreamPageApi } from './stream_page';
 
 import { computed, inject, ref, watch } from 'vue';
 
-import { useVbenModal, VbenButton, VbenIconButton } from '@vben/common-ui';
+import { useVbenModal, VbenIconButton } from '@vben/common-ui';
 import { IconifyIcon, Plus } from '@vben/icons';
 
 import { useElementSize, useWindowSize } from '@vueuse/core';
@@ -290,9 +290,9 @@ watch([windowWidth, windowHeight], () => {
         </template>
       </Grid>
       <div class="shrink-0 px-2 pb-2">
-        <VbenButton class="w-full" @click="addRow">
+        <Button class="w-full" type="primary" @click="addRow">
           <Plus class="size-4" :stroke-width="3" />
-        </VbenButton>
+        </Button>
       </div>
       </div>
     </div>

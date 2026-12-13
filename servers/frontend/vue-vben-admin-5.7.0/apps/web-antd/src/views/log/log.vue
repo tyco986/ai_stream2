@@ -3,11 +3,11 @@ import type { LogDetailPayload, LogRow, LogTreeNode } from './log';
 
 import { computed, ref, watch } from 'vue';
 
-import { Tree, useVbenModal, VbenButton, VbenIconButton } from '@vben/common-ui';
+import { Tree, useVbenModal, VbenIconButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
 import { useElementSize, useWindowSize } from '@vueuse/core';
-import { DatePicker } from 'ant-design-vue';
+import { Button, DatePicker } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { disableLogs, enableLogs, getLoggers, getLogs, removeLogs, statusLogs } from '#/api/log/log';
@@ -20,7 +20,6 @@ import {
   LOG_MODAL_PREFIX,
   LOG_MODAL_WIDTH,
   LOG_POPUP_Z_INDEX,
-  LOG_REDIS_PAGE,
   LOG_ENABLE_CLASS,
   LOG_SWITCH_DISABLED_CLASS,
   LOG_TOOLBAR_ACTIONS,
@@ -32,13 +31,14 @@ import { applyModalSize, clearModalSize, modalSize } from '#/utils/modalPlacemen
 import { gridContentElement } from '#/utils/vxeGrid/gridContentElement';
 
 import {
+  logColumnWidths,
   logDateToday,
   logDetailEmpty,
   logEnabled,
   logGridColumns,
   logGridOptions,
   logHttpColumnWidths,
-  logRedisColumnWidths,
+  logLayout,
   logRows,
   logTreeNodes,
 } from './log';
@@ -55,10 +55,8 @@ const tree = ref<LogTreeNode[]>([]);
 const rows = ref<LogRow[]>([]);
 const { height: windowHeight, width: windowWidth } = useWindowSize();
 const { width } = useElementSize(computed(() => gridContentElement(wrapRef.value)));
-const redis = computed(() => page.value === LOG_REDIS_PAGE);
-const widths = computed(() =>
-  redis.value ? logRedisColumnWidths(width.value) : logHttpColumnWidths(width.value),
-);
+const layout = computed(() => logLayout(page.value));
+const widths = computed(() => logColumnWidths(layout.value, width.value));
 
 const [DetailModal, detailModalApi] = useVbenModal({
   connectedComponent: LogDetailModal,
@@ -66,7 +64,7 @@ const [DetailModal, detailModalApi] = useVbenModal({
 
 const [Grid, gridApi] = useVbenVxeGrid<LogRow>({
   class: 'border min-h-0 flex-1',
-  gridOptions: logGridOptions(logHttpColumnWidths(0), false),
+  gridOptions: logGridOptions(logHttpColumnWidths(0), 'http'),
 });
 
 const syncModalFrame = () => {
@@ -156,13 +154,13 @@ const selectPage = (item: { value: LogTreeNode }) => {
 };
 
 const openDetail = (field: string, value: unknown) => {
-  detailModalApi.setData({ title: $t(`log.${field}`), value } satisfies LogDetailPayload).open();
+  detailModalApi.setData({ field, title: $t(`log.${field}`), value } satisfies LogDetailPayload).open();
 };
 
 const datePopupContainer = (triggerNode: HTMLElement) => triggerNode.parentElement ?? document.body;
 
 watch(widths, (value) => {
-  gridApi.setGridOptions({ columns: logGridColumns(value, redis.value) });
+  gridApi.setGridOptions({ columns: logGridColumns(value, layout.value) });
 });
 
 watch([windowWidth, windowHeight], () => {
@@ -201,16 +199,16 @@ watch([windowWidth, windowHeight], () => {
         <Grid :table-data="rows">
           <template #toolbar-actions>
             <div class="flex flex-wrap gap-2">
-              <VbenButton
+              <Button
                 v-for="action in LOG_TOOLBAR_ACTIONS"
                 :key="action.key"
                 :class="toolbarClass(action.key)"
                 :disabled="toolbarDisabled(action.key)"
-                size="sm"
+                type="primary"
                 @click="toolbarHandlers[action.key]()"
               >
                 {{ $t(`log.${action.key}`) }}
-              </VbenButton>
+              </Button>
             </div>
           </template>
           <template #toolbar-tools>

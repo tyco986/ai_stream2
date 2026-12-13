@@ -15,7 +15,7 @@ JSON 成功外壳：`{success, message, data}`。`GET /backend/events/{event_id}
 | `GET` | `/backend/events` | query：`search`、`page`、`page_size` | `items`、`total`、`page`、`page_size` | 分页列表 |
 | `GET` | `/backend/events/{event_id}/content` | path：`event_id`；query：`kind` | 文件字节 | 原文件 |
 | `GET` | `/backend/events/{event_id}/content/info` | path：`event_id`；query：`kind` | `width`、`height`、`size`、`created_at`、`updated_at` | MediaInfo 探测结果 |
-| `GET` | `/backend/events/ws` | WebSocket 握手 | 文本帧：`{"refresh": true}` 或 `{"action","event"}` | 入库、已读、未读、删除后通知全部已连接客户端 |
+| `GET` | `/backend/events/ws` | WebSocket 握手 | 文本帧：`{"refresh": true}` 或 `{"action","event"}` | 入库、已读、未读、删除后通知已连接客户端；同一用户只保留最新一条连接 |
 | `POST` | `/backend/events/{event_id}/read` | path：`event_id` | 事件对象 | 标已读 |
 | `POST` | `/backend/events/{event_id}/unread` | path：`event_id` | 事件对象 | 标未读 |
 | `DELETE` | `/backend/events/{event_id}` | path：`event_id` | 事件对象 | 删除 |
@@ -49,7 +49,7 @@ JSON 成功外壳：`{success, message, data}`。`GET /backend/events/{event_id}
 
 ### GET `/backend/events/ws`
 
-WebSocket。握手走 `AuthFilter`，读权限与列表相同。请求头没有 `authorization` 时使用 cookie `authorized-token`。入库、已读、未读、删除提交成功后发两种文本帧。`{"refresh": true}` 在连续变更静默 `0.3` 秒后发一帧，供列表和角标重新拉取。横幅帧立刻发，不进入这 `0.3` 秒合并。单条 `action` 为 `insert`、`read`、`unread`、`remove`，`event` 是对象。批量 `action` 为 `batch_read`、`batch_unread`、`batch_remove`，`event` 是成功行的数组；没有成功行不发横幅。`event` 每项只含 `id`、`occurred_at`、`event_label`、`stream_name`、`media_name`、`pipeline_name`、`read_at`、`read_by`。
+WebSocket。握手走 `AuthFilter`，读权限与列表相同。请求头没有 `authorization` 时使用 cookie `authorized-token`。同一用户只保留最新一条连接，新的握手会关闭该用户已有连接。入库、已读、未读、删除提交成功后发两种文本帧。`{"refresh": true}` 在连续变更静默 `0.3` 秒后发一帧，供列表和角标重新拉取。横幅帧立刻发，不进入这 `0.3` 秒合并。单条 `action` 为 `insert`、`read`、`unread`、`remove`，`event` 是对象。批量 `action` 为 `batch_read`、`batch_unread`、`batch_remove`，`event` 是成功行的数组；没有成功行不发横幅。`event` 每项只含 `id`、`occurred_at`、`event_label`、`stream_name`、`media_name`、`pipeline_name`、`read_at`、`read_by`。
 
 ### POST `/backend/events/{event_id}/read`
 

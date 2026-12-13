@@ -6,10 +6,11 @@ import type { ModelRequiredField } from './model_required';
 
 import { computed, inject, ref, watch } from 'vue';
 
-import { globalShareState, useVbenModal, VbenButton, VbenIconButton } from '@vben/common-ui';
+import { globalShareState, useVbenModal, VbenIconButton } from '@vben/common-ui';
 import { IconifyIcon, Plus } from '@vben/icons';
 
 import { useElementSize, useWindowSize } from '@vueuse/core';
+import { Button } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { createModels, listModelNodes, listModelsMap, listModelTypes, uploadModel } from '#/api/model/model';
@@ -247,16 +248,16 @@ watch([windowWidth, windowHeight], () => {
         <Grid :table-data="rows">
           <template #toolbar-actions>
             <div class="flex flex-wrap gap-2">
-              <VbenButton
+              <Button
                 v-for="action in MODEL_CREATE_TOOLBAR_ACTIONS"
                 :key="action.key"
                 :class="MODEL_DISABLED_BUTTON_CLASS"
                 :disabled="action.needsSelection && !selectedCount"
-                size="sm"
+                type="primary"
                 @click="toolbarHandlers[action.key]()"
               >
                 {{ $t(`model.${action.key}`) }}
-              </VbenButton>
+              </Button>
             </div>
           </template>
           <template #name="{ rowIndex }">
@@ -416,9 +417,9 @@ watch([windowWidth, windowHeight], () => {
           </template>
         </Grid>
         <div class="shrink-0 px-2 pb-2">
-          <VbenButton class="w-full" @click="addRow">
+          <Button class="w-full" type="primary" @click="addRow">
             <Plus class="size-4" :stroke-width="3" />
-          </VbenButton>
+          </Button>
         </div>
       </div>
     </div>

@@ -5,11 +5,11 @@ import type { StreamPageApi } from './stream_page';
 
 import { computed, inject, ref, watch } from 'vue';
 
-import { useVbenModal, VbenButton } from '@vben/common-ui';
+import { useVbenModal } from '@vben/common-ui';
 import { ChevronLeft, ChevronRight } from '@vben/icons';
 
 import { useElementSize, useWindowSize } from '@vueuse/core';
-import { Input, Select } from 'ant-design-vue';
+import { Button, Input, Select } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
@@ -263,22 +263,28 @@ watch([windowWidth, windowHeight], () => {
           </CandidateGrid>
         </div>
         <div class="flex shrink-0 flex-col justify-center gap-2">
-          <VbenButton
+          <Button
             :class="STREAM_GROUP_CREATE_MOVE_BUTTON_CLASS"
             :disabled="candidateSelected === 0"
-            size="icon"
+            shape="circle"
+            type="primary"
             @click="moveToMembers"
           >
-            <ChevronRight class="size-4" :stroke-width="3" />
-          </VbenButton>
-          <VbenButton
+            <template #icon>
+              <ChevronRight class="size-4" :stroke-width="3" />
+            </template>
+          </Button>
+          <Button
             :class="STREAM_GROUP_CREATE_MOVE_BUTTON_CLASS"
             :disabled="memberSelected === 0"
-            size="icon"
+            shape="circle"
+            type="primary"
             @click="moveToCandidates"
           >
-            <ChevronLeft class="size-4" :stroke-width="3" />
-          </VbenButton>
+            <template #icon>
+              <ChevronLeft class="size-4" :stroke-width="3" />
+            </template>
+          </Button>
         </div>
         <div ref="memberWrapRef" class="flex min-h-0 min-w-0 flex-1 flex-col gap-1">
           <div class="shrink-0 text-sm">{{ $t('stream.members') }}</div>

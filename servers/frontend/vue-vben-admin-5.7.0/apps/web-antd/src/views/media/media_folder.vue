@@ -5,10 +5,11 @@ import type { MediaPageApi } from './media_page';
 
 import { computed, inject, nextTick, ref, watch } from 'vue';
 
-import { useVbenModal, VbenButton } from '@vben/common-ui';
+import { useVbenModal } from '@vben/common-ui';
 import { formatDateTime } from '@vben/utils';
 
 import { useElementSize, useWindowSize } from '@vueuse/core';
+import { Button } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { downloadMediaFolders, removeMediaFolders } from '#/api/media/media';
@@ -140,17 +141,18 @@ watch([windowWidth, windowHeight], () => {
       </Grid>
     </div>
     <template #footer>
-      <VbenButton variant="ghost" @click="modalApi.close()">
+      <Button @click="modalApi.close()">
         {{ $t('media.cancel') }}
-      </VbenButton>
-      <VbenButton
+      </Button>
+      <Button
         :class="MEDIA_DISABLED_BUTTON_CLASS"
         :disabled="selectedCount === 0"
         :loading="confirming"
+        type="primary"
         @click="confirmFolder"
       >
         {{ $t(MEDIA_FOLDER_CONFIRM_KEYS[mode], { n: selectedCount }) }}
-      </VbenButton>
+      </Button>
     </template>
   </Modal>
 </template>

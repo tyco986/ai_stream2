@@ -2,6 +2,8 @@
 
 #include <drogon/WebSocketController.h>
 
+#include <string>
+
 class EventWs : public drogon::WebSocketController<EventWs> {
  public:
   void handleNewMessage(const drogon::WebSocketConnectionPtr& conn,
@@ -14,4 +16,7 @@ class EventWs : public drogon::WebSocketController<EventWs> {
   WS_PATH_LIST_BEGIN
   WS_PATH_ADD("/backend/events/ws", "AuthFilter");
   WS_PATH_LIST_END
+
+ private:
+  std::string token2UserId(const std::string& token);
 };
